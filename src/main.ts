@@ -104,7 +104,9 @@ const displayedSkillGroups = (): Array<[string, string[]]> => [
 const car = new FuturisticHoverCar({ dynamicLights: !mobileViewport })
 scene.add(car.group)
 car.onJump = () => achievements.recordJump()
-car.onBoost = () => achievements.recordBoost()
+car.setReducedMotion(reducedMotion.matches)
+reducedMotion.addEventListener?.('change', () => car.setReducedMotion(reducedMotion.matches))
+car.onBoost = () => { achievements.recordBoost(); soundEffects.play('boost') }
 achievements.configure({ zones: 5 })
 
 // ─── Zone System ──────────────────────────────────────────────
@@ -490,18 +492,27 @@ document.addEventListener('phase3:modal-open', () => {
   resetDrivePointer()
   releaseBoost()
 })
-document.getElementById('touch-reset')?.addEventListener('click', () => car.reset())
+document.getElementById('touch-reset')?.addEventListener('click', () => resetCarAndCamera())
+
+// Rescale past the deadzone (no 0→0.08 jump) and soften small drags.
+const touchAxis = (value: number): number | undefined => {
+  const magnitude = Math.abs(value)
+  if (!driveInput.active || magnitude <= 0.08) return undefined
+  return Math.sign(value) * Math.pow((magnitude - 0.08) / 0.92, 1.15)
+}
 
 function getControls() {
+  const touchThrottle = touchAxis(driveInput.y)
+  const touchSteering = touchAxis(driveInput.x)
   return {
-    throttle: driveInput.active && Math.abs(driveInput.y) > 0.08 ? -driveInput.y : undefined,
-    steering: driveInput.active && Math.abs(driveInput.x) > 0.08 ? -driveInput.x : undefined,
+    throttle: touchThrottle === undefined ? undefined : -touchThrottle,
+    steering: touchSteering === undefined ? undefined : -touchSteering,
     forward: keys['KeyW'] || keys['ArrowUp'],
     backward: keys['KeyS'] || keys['ArrowDown'],
     left: keys['KeyA'] || keys['ArrowLeft'],
     right: keys['KeyD'] || keys['ArrowRight'],
-    brake: keys['ControlLeft'] || keys['ControlRight'],
-    jump: keys['Space'],
+    // Space = handbrake/drift (as documented); Ctrl kept as a brake alias.
+    brake: keys['Space'] || keys['ControlLeft'] || keys['ControlRight'],
     boost: keys['ShiftLeft'] || keys['ShiftRight'],
     reset: keys['KeyR']
   }
@@ -512,6 +523,26 @@ const camOffset = new THREE.Vector3(0, 15, 22)
 const camTarget = new THREE.Vector3()
 const cameraGoal = new THREE.Vector3()
 const targetGoal = new THREE.Vector3()
+let cameraYaw = car.angle
+let currentFov = camera.fov
+const baseFov = () => mobileViewport ? (initialViewport.height > initialViewport.width ? 76 : 68) : 60
+
+function snapCameraToCar() {
+  cameraYaw = car.angle
+  const distance = mobileViewport ? 25 : 22
+  camera.position.set(
+    car.position.x - Math.sin(cameraYaw) * distance,
+    car.position.y + (mobileViewport ? 17 : 15),
+    car.position.z - Math.cos(cameraYaw) * distance
+  )
+  camTarget.set(car.position.x, car.position.y + 1.5, car.position.z)
+  camera.lookAt(camTarget)
+}
+
+function resetCarAndCamera() {
+  car.reset()
+  snapCameraToCar()
+}
 const cameraFocus = new THREE.Vector3()
 let cameraFocusTime = 0
 type ExperienceMode = 'free' | 'guided' | 'cinematic'
@@ -776,21 +807,30 @@ function updateCamera(delta: number) {
     return
   }
   const carPos = car.position
-  const angle = car.angle
-  const distance = mobileViewport ? 25 : 22
-  const height = mobileViewport ? 17 : 15
+  // Camera yaw lags the car slightly (shortest-arc damping) so quick steering
+  // and drifts swing the view instead of whipping it.
+  const yawDelta = Math.atan2(Math.sin(car.angle - cameraYaw), Math.cos(car.angle - cameraYaw))
+  cameraYaw += yawDelta * (1 - Math.exp(-3.4 * delta))
+  const speedRatio = Math.min(Math.abs(car.velocity) / 1.2, 1.85)
+  const distance = (mobileViewport ? 25 : 22) + speedRatio * 2.2
+  const height = (mobileViewport ? 17 : 15) + speedRatio * 0.8
 
   camOffset.set(
-    -Math.sin(angle) * distance,
+    -Math.sin(cameraYaw) * distance,
     height,
-    -Math.cos(angle) * distance
+    -Math.cos(cameraYaw) * distance
   )
 
   cameraGoal.copy(carPos).add(camOffset)
-  const follow = 1 - Math.exp(-5.5 * delta)
-  camera.position.lerp(cameraGoal, follow)
+  camera.position.lerp(cameraGoal, 1 - Math.exp(-5.5 * delta))
 
-  targetGoal.set(carPos.x, carPos.y + 1.5, carPos.z)
+  // Look slightly ahead of travel and into the turn.
+  const lookAhead = clampSpeedLookAhead()
+  targetGoal.set(
+    carPos.x + Math.sin(car.angle) * lookAhead,
+    carPos.y + 1.5,
+    carPos.z + Math.cos(car.angle) * lookAhead
+  )
   if (cameraFocusTime > 0) {
     cameraFocusTime = Math.max(0, cameraFocusTime - delta)
     const blend = cameraFocusTime > 0.55 ? 0.52 : cameraFocusTime * 0.95
@@ -798,10 +838,23 @@ function updateCamera(delta: number) {
   }
   camTarget.lerp(targetGoal, 1 - Math.exp(-8 * delta))
   camera.lookAt(camTarget)
+
+  // Subtle speed FOV (max +5°) for a sense of pace; off for reduced motion.
+  const targetFov = baseFov() + (reducedMotion.matches ? 0 : Math.min(5, Math.max(0, speedRatio - 0.55) * 4))
+  if (Math.abs(targetFov - currentFov) > 0.01) {
+    currentFov += (targetFov - currentFov) * (1 - Math.exp(-3 * delta))
+    camera.fov = currentFov
+    camera.updateProjectionMatrix()
+  }
+}
+
+function clampSpeedLookAhead(): number {
+  return Math.max(-3, Math.min(7, car.velocity * 5 + car.steeringInput * Math.abs(car.velocity) * 1.2))
 }
 
 // ─── Zone Detection ───────────────────────────────────────────
 let activeZone: string | null = null
+const heroIntroElement = document.querySelector('.hero-intro')
 
 function checkZones() {
   const carPos = car.position
@@ -816,6 +869,12 @@ function checkZones() {
       if (panel.inert) panel.inert = false
       if (panel.getAttribute('aria-hidden') !== 'false') panel.setAttribute('aria-hidden', 'false')
       activeZone = zone.name
+      if (!achievements.getState().zonesVisited.has(zone.name)) {
+        soundEffects.play('discover')
+        const hud = document.getElementById('drive-hud')
+        hud?.classList.add('discovered')
+        window.setTimeout(() => hud?.classList.remove('discovered'), 1400)
+      }
       achievements.visitZone(zone.name)
     } else if (panel) {
       panel.classList.remove('active')
@@ -824,9 +883,13 @@ function checkZones() {
       if (activeZone === zone.name) activeZone = null
     }
   }
-  document.querySelector('.hero-intro')?.toggleAttribute('hidden', activeZone !== null || heroDismissed)
+  heroIntroElement?.toggleAttribute('hidden', activeZone !== null || heroDismissed)
 }
 
+let lastHintText = ''
+function setHintText(hint: HTMLButtonElement, text: string) {
+  if (text !== lastHintText) { hint.textContent = text; lastHintText = text }
+}
 function updateInteractionHint() {
   const hint = document.getElementById('world-interaction') as HTMLButtonElement | null
   if (!hint) return
@@ -834,7 +897,7 @@ function updateInteractionHint() {
   const project = projectStations.nearest(car.position)
   if (project && project.distance < 18) {
     activeInteraction = { type: 'project', index: project.index }
-    hint.textContent = t('interaction_prompt').replace('{name}', projectTitle(project.index))
+    setHintText(hint, t('interaction_prompt').replace('{name}', projectTitle(project.index)))
     hint.hidden = false
     return
   }
@@ -844,7 +907,7 @@ function updateInteractionHint() {
     .sort((a, b) => a.distance - b.distance)[0]
   if (nearestZone) {
     activeInteraction = { type: 'zone', name: nearestZone.zone.name }
-    hint.textContent = t('interaction_prompt').replace('{name}', t(zoneLabelKeys[nearestZone.zone.name as keyof typeof zoneLabelKeys]))
+    setHintText(hint, t('interaction_prompt').replace('{name}', t(zoneLabelKeys[nearestZone.zone.name as keyof typeof zoneLabelKeys])))
     hint.hidden = false
   } else {
     activeInteraction = null
@@ -1143,6 +1206,48 @@ document.addEventListener('submit', event => {
   window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 })
 
+// ─── Drive HUD: nearest unvisited zone + speed ────────────────
+const driveHud = document.getElementById('drive-hud')
+const driveArrow = document.getElementById('drive-arrow')
+const driveObjective = document.getElementById('drive-objective')
+const driveProgress = document.getElementById('drive-progress')
+const driveSpeed = document.getElementById('drive-speed')
+let lastObjectiveText = ''
+let lastProgressText = ''
+let lastSpeedText = ''
+
+function updateDriveHud() {
+  if (!driveHud) return
+  const visited = achievements.getState().zonesVisited
+  const remaining = zones
+    .filter(zone => !visited.has(zone.name))
+    .map(zone => ({ zone, distance: Math.hypot(zone.pos.x - car.position.x, zone.pos.z - car.position.z) }))
+    .sort((a, b) => a.distance - b.distance)
+  const next = remaining[0]
+  const objectiveText = next
+    ? t('drive_next').replace('{name}', t(zoneLabelKeys[next.zone.name as keyof typeof zoneLabelKeys])).replace('{distance}', String(Math.round(next.distance)))
+    : t('drive_complete')
+  if (objectiveText !== lastObjectiveText && driveObjective) { driveObjective.textContent = objectiveText; lastObjectiveText = objectiveText }
+  const progressText = `${Math.min(visited.size, zones.length)}/${zones.length}`
+  if (progressText !== lastProgressText && driveProgress) { driveProgress.textContent = progressText; lastProgressText = progressText }
+  if (driveArrow) {
+    if (next) {
+      const bearing = Math.atan2(next.zone.pos.x - car.position.x, next.zone.pos.z - car.position.z)
+      const relative = Math.atan2(Math.sin(bearing - car.angle), Math.cos(bearing - car.angle))
+      // World +X is screen-left from the chase camera, hence the sign flip.
+      driveArrow.style.transform = `rotate(${-relative}rad)`
+      driveArrow.style.opacity = '1'
+    } else {
+      driveArrow.style.transform = 'rotate(0rad)'
+      driveArrow.style.opacity = '0.35'
+    }
+  }
+  const state = car.isDrifting ? 'drift' : car.boostAmount > 0.35 ? 'boost' : 'cruise'
+  if (driveHud.dataset.state !== state) driveHud.dataset.state = state
+  const speedText = `${Math.round(car.speedKmh)} km/h${state === 'drift' ? ` · ${t('drive_drifting')}` : state === 'boost' ? ` · ${t('drive_boosting')}` : ''}`
+  if (speedText !== lastSpeedText && driveSpeed) { driveSpeed.textContent = speedText; lastSpeedText = speedText }
+}
+
 // ─── Minimap ──────────────────────────────────────────────────
 const mmCanvas = document.getElementById('minimap-canvas') as HTMLCanvasElement
 if (mmCanvas) {
@@ -1216,34 +1321,35 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 // ─── Animation Loop ───────────────────────────────────────────
 const clock = new THREE.Clock()
 let lastAchievementDistance = car.distanceTraveled
-const resolutionSteps = [1, 0.85, 0.7]
+const resolutionSteps = [1, 0.85, 0.7, 0.55]
 let resolutionStep = 0
 let fpsSampleTime = 0
 let fpsSampleFrames = 0
 let lowFpsSamples = 0
 let resolutionRecoveryTime = 0
 let animationFrameId = 0
+let hudElapsed = 1
 
-function adjustMobileResolution(frameDelta: number) {
-  if (!mobileViewport || frameDelta > 0.25) return
+function adjustResolution(frameDelta: number) {
+  if (frameDelta > 0.25) return // tab switch / hitch, not a GPU signal
   fpsSampleTime += frameDelta
   fpsSampleFrames++
-  if (fpsSampleTime < 1) return
+  if (fpsSampleTime < 0.75) return
 
   const fps = fpsSampleFrames / fpsSampleTime
   let changed = false
-  if (fps < 38) {
+  if (fps < (mobileViewport ? 38 : 42)) {
     lowFpsSamples++
     resolutionRecoveryTime = 0
-    if (lowFpsSamples >= 4 && resolutionStep < resolutionSteps.length - 1) {
+    if (lowFpsSamples >= 2 && resolutionStep < resolutionSteps.length - 1) {
       resolutionStep++
       lowFpsSamples = 0
       changed = true
     }
-  } else if (fps > 55 && resolutionStep > 0) {
+  } else if (fps > 57 && resolutionStep > 0) {
     lowFpsSamples = 0
     resolutionRecoveryTime += fpsSampleTime
-    if (resolutionRecoveryTime >= 6) {
+    if (resolutionRecoveryTime >= 5) {
       resolutionStep--
       resolutionRecoveryTime = 0
       changed = true
@@ -1274,7 +1380,7 @@ function animate() {
   // Avoid a large physics step after returning from a background tab.
   const frameDelta = clock.getDelta()
   const delta = Math.min(frameDelta, 0.05)
-  adjustMobileResolution(frameDelta)
+  adjustResolution(frameDelta)
   const time = clock.elapsedTime
   updateWorldPreset(delta)
 
@@ -1290,7 +1396,10 @@ function animate() {
   }
 
   const ctrl = getControls()
+  const preResetX = car.position.x
+  const preResetZ = car.position.z
   car.update(delta, ctrl)
+  if (Math.hypot(car.position.x - preResetX, car.position.z - preResetZ) > 60) snapCameraToCar()
   const drivenDistance = Math.max(0, car.distanceTraveled - lastAchievementDistance)
   if (drivenDistance > 0) achievements.addDistance(drivenDistance)
   lastAchievementDistance = car.distanceTraveled
@@ -1299,7 +1408,12 @@ function animate() {
   updateCamera(delta)
   checkZones()
   updateInteractionHint()
-  drawMinimap()
+  hudElapsed += delta
+  if (hudElapsed >= 0.05) { // ~20 Hz is plenty for minimap + drive HUD
+    hudElapsed = 0
+    drawMinimap()
+    updateDriveHud()
+  }
   // Animate zones floating
   if (!reducedMotion.matches) {
     zones.forEach((z, i) => { z.group.position.y = Math.sin(time * 1.5 + i) * 0.25 })
@@ -1337,9 +1451,11 @@ scheduleSecondaryWorldSystems()
 // ─── Resize Handler ───────────────────────────────────────────
 function resizeViewport() {
   mobileViewport = window.matchMedia('(pointer: coarse), (max-width: 760px)').matches
-  if (!mobileViewport) resolutionStep = 0
   const viewport = getViewportBounds()
-  camera.fov = mobileViewport ? (viewport.height > viewport.width ? 76 : 68) : 60
+  initialViewport.width = viewport.width
+  initialViewport.height = viewport.height
+  currentFov = mobileViewport ? (viewport.height > viewport.width ? 76 : 68) : 60
+  camera.fov = currentFov
   document.documentElement.style.setProperty('--visual-viewport-height', `${viewport.height}px`)
   camera.aspect = viewport.width / viewport.height
   camera.updateProjectionMatrix()

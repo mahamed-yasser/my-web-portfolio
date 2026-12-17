@@ -5,17 +5,17 @@
   "description": "Verified developer profile, skills, projects, and navigation information for the interactive portfolio.",
   "developer": {
     "name": "Mahamed Yasser",
-    "professionalTitle": "Full-Stack Web & Python Developer",
+    "professionalTitle": "Web & Python Developer | Video Editor",
     "location": "Qalyubia, Egypt",
-    "introduction": "Self-taught developer building websites, web applications, Python tools, and interactive 3D experiences.",
+    "introduction": "Self-taught developer building websites, web applications, Python automation and video tools, and interactive 3D experiences.",
     "portfolio": "https://mahamed-yasser-3d.pages.dev/",
     "github": "https://github.com/mahamed-yasser",
     "experience": [
       {
-        "role": "Self-Taught Developer & Automation Engineer",
+        "role": "Self-Taught Web & Python Developer",
         "organization": "Freelance / Personal Projects",
         "period": "2024 - Present",
-        "description": "Building automation tools, web applications, and media processing systems through dedicated self-study and practical projects.",
+        "description": "Building web applications, Python automation and video tools through dedicated self-study and practical projects.",
         "technologies": [
           "Python",
           "Web Development",
@@ -148,62 +148,65 @@
   },
   "projects": [
     {
-      "name": "E-Learning Platform",
+      "name": "E-Sentry Academy",
       "type": "web",
-      "description": "Full-featured educational portal with student dashboards, interactive exams, and admin analytics",
-      "longDescription": "A comprehensive learning management system featuring real-time course tracking, interactive examination modules, student progress analytics, and an intuitive admin dashboard for content management.",
+      "description": "Arabic learning platform demo/prototype with courses, lessons, exams, a forum and an admin view.",
+      "longDescription": "A demo/prototype, not a production service: the static front end covers dashboards, courses, lessons, exams and a forum, and an optional local Node.js/SQLite server prototype handles accounts, sessions, server-scored exams and forum moderation.",
       "technologies": [
         "JavaScript",
-        "HTML5",
-        "CSS3",
-        "REST API",
-        "LocalStorage"
+        "HTML",
+        "CSS",
+        "Node.js",
+        "SQLite"
       ],
       "repository": "https://github.com/mahamed-yasser/platform",
       "featured": true
     },
     {
-      "name": "Media Organizer Pro",
+      "name": "SRT Toolkit",
+      "type": "tool",
+      "description": "Python CLI for Arabic-friendly SRT/VTT subtitle fixing, shifting, syncing, merging, splitting and cleaning.",
+      "longDescription": "A tested Python command-line tool that fixes, shifts, syncs, merges, splits, cleans and converts SRT subtitles (including Arabic text and WebVTT output), with batch mode, automated tests and CI.",
+      "technologies": [
+        "Python",
+        "CLI",
+        "SRT",
+        "WebVTT",
+        "Tests",
+        "CI"
+      ],
+      "repository": "https://github.com/mahamed-yasser/srt-toolkit",
+      "featured": true
+    },
+    {
+      "name": "ClipCutter",
       "type": "automation",
-      "description": "Advanced media management using FFmpeg automation and machine learning",
-      "longDescription": "Professional-grade media organization tool leveraging FFmpeg for video/audio processing, ML-based content classification, automated metadata extraction, and intelligent file categorization.",
+      "description": "Python and FFmpeg CLI to trim, join, reframe to 9:16 and subtitle videos, including folder batch mode.",
+      "longDescription": "A tested Python command-line tool built on FFmpeg for trimming and joining clips, reframing video to 9:16, adding subtitles and processing whole folders in batch mode, with automated tests and CI.",
       "technologies": [
         "Python",
         "FFmpeg",
-        "Machine Learning",
-        "OpenCV",
-        "PyQt"
+        "CLI",
+        "Video",
+        "Tests",
+        "CI"
       ],
-      "repository": "https://github.com/mahamed-yasser/media-organizer-pro",
+      "repository": "https://github.com/mahamed-yasser/clipcutter",
       "featured": true
     },
     {
-      "name": "Smart File Organizer",
-      "type": "tool",
-      "description": "GUI desktop application for automatic file organization and categorization",
-      "longDescription": "Cross-platform desktop application with drag-and-drop interface, custom folder rules, batch processing, and real-time preview. Features intelligent file type detection and automatic naming conventions.",
-      "technologies": [
-        "Python",
-        "Tkinter",
-        "OS Module",
-        "Shutil"
-      ],
-      "repository": "https://github.com/mahamed-yasser/Smart-File-Organizer",
-      "featured": true
-    },
-    {
-      "name": "Task & Notes App",
+      "name": "StockFlow",
       "type": "web",
-      "description": "Responsive task manager with real-time search and persistent storage",
-      "longDescription": "Modern web application featuring real-time task filtering, category management, statistics dashboard, dark/light theme support, and local storage persistence for offline access.",
+      "description": "Node.js and SQLite local demo for inventory, orders and reorder lists, using fictional data.",
+      "longDescription": "A local business-app demo built with Node.js and SQLite for tracking inventory, orders and reorder lists for a small shop. It uses fictional data, runs locally and includes automated tests.",
       "technologies": [
+        "Node.js",
+        "SQLite",
         "JavaScript",
-        "CSS Grid",
-        "Flexbox",
-        "LocalStorage"
+        "Tests"
       ],
-      "repository": "https://github.com/mahamed-yasser/my-first-app",
-      "featured": false
+      "repository": "https://github.com/mahamed-yasser/stockflow",
+      "featured": true
     }
   ],
   "contact": {

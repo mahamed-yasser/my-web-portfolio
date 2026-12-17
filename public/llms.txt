@@ -4,11 +4,11 @@
 
 ## About
 - Name: Mahamed Yasser
-- Professional title: Full-Stack Web & Python Developer
+- Professional title: Web & Python Developer | Video Editor
 - Portfolio: https://mahamed-yasser-3d.pages.dev/
 - Arabic portfolio: https://mahamed-yasser-3d.pages.dev/ar/
 - Location: Qalyubia, Egypt
-- Introduction: Self-taught developer building websites, web applications, Python tools, and interactive 3D experiences. The portfolio is an interactive Three.js world with project stations and a classic portfolio view.
+- Introduction: Self-taught developer building websites, web applications, Python automation and video tools, and interactive 3D experiences. The portfolio is an interactive Three.js world with project stations and a classic portfolio view.
 
 ## Skills
 - Languages: Python, JavaScript (ES6+), HTML5/CSS3, Bash/Shell, TypeScript.
@@ -18,36 +18,36 @@
 - Soft Skills: Problem Solving, Self-Learning, Attention to Detail, Creative Thinking, AI-Assisted Development, Prompt Engineering.
 
 ## Projects
-### E-Learning Platform
+### E-Sentry Academy
 - Type: web
-- Description: Full-featured educational portal with student dashboards, interactive exams, and admin analytics
-- Details: A comprehensive learning management system featuring real-time course tracking, interactive examination modules, student progress analytics, and an intuitive admin dashboard for content management.
-- Technologies: JavaScript, HTML5, CSS3, REST API, LocalStorage
+- Description: Arabic learning platform demo/prototype with courses, lessons, exams, a forum and an admin view.
+- Details: A demo/prototype, not a production service: the static front end covers dashboards, courses, lessons, exams and a forum, and an optional local Node.js/SQLite server prototype handles accounts, sessions, server-scored exams and forum moderation.
+- Technologies: JavaScript, HTML, CSS, Node.js, SQLite
 - Repository: https://github.com/mahamed-yasser/platform
 
-### Media Organizer Pro
-- Type: automation
-- Description: Advanced media management using FFmpeg automation and machine learning
-- Details: Professional-grade media organization tool leveraging FFmpeg for video/audio processing, ML-based content classification, automated metadata extraction, and intelligent file categorization.
-- Technologies: Python, FFmpeg, Machine Learning, OpenCV, PyQt
-- Repository: https://github.com/mahamed-yasser/media-organizer-pro
-
-### Smart File Organizer
+### SRT Toolkit
 - Type: tool
-- Description: GUI desktop application for automatic file organization and categorization
-- Details: Cross-platform desktop application with drag-and-drop interface, custom folder rules, batch processing, and real-time preview. Features intelligent file type detection and automatic naming conventions.
-- Technologies: Python, Tkinter, OS Module, Shutil
-- Repository: https://github.com/mahamed-yasser/Smart-File-Organizer
+- Description: Python CLI for Arabic-friendly SRT/VTT subtitle fixing, shifting, syncing, merging, splitting and cleaning.
+- Details: A tested Python command-line tool that fixes, shifts, syncs, merges, splits, cleans and converts SRT subtitles (including Arabic text and WebVTT output), with batch mode, automated tests and CI.
+- Technologies: Python, CLI, SRT, WebVTT, Tests, CI
+- Repository: https://github.com/mahamed-yasser/srt-toolkit
 
-### Task & Notes App
+### ClipCutter
+- Type: automation
+- Description: Python and FFmpeg CLI to trim, join, reframe to 9:16 and subtitle videos, including folder batch mode.
+- Details: A tested Python command-line tool built on FFmpeg for trimming and joining clips, reframing video to 9:16, adding subtitles and processing whole folders in batch mode, with automated tests and CI.
+- Technologies: Python, FFmpeg, CLI, Video, Tests, CI
+- Repository: https://github.com/mahamed-yasser/clipcutter
+
+### StockFlow
 - Type: web
-- Description: Responsive task manager with real-time search and persistent storage
-- Details: Modern web application featuring real-time task filtering, category management, statistics dashboard, dark/light theme support, and local storage persistence for offline access.
-- Technologies: JavaScript, CSS Grid, Flexbox, LocalStorage
-- Repository: https://github.com/mahamed-yasser/my-first-app
+- Description: Node.js and SQLite local demo for inventory, orders and reorder lists, using fictional data.
+- Details: A local business-app demo built with Node.js and SQLite for tracking inventory, orders and reorder lists for a small shop. It uses fictional data, runs locally and includes automated tests.
+- Technologies: Node.js, SQLite, JavaScript, Tests
+- Repository: https://github.com/mahamed-yasser/stockflow
 
 ## Experience
-- Self-Taught Developer & Automation Engineer, Freelance / Personal Projects (2024 - Present): Building automation tools, web applications, and media processing systems through dedicated self-study and practical projects.
+- Self-Taught Web & Python Developer, Freelance / Personal Projects (2024 - Present): Building web applications, Python automation and video tools through dedicated self-study and practical projects.
 
 ## Education
 - Thanaweya Amma (General Secondary), Ministry of Education, Egypt (Currently Studying): Pursuing secondary education while building technical skills through online courses and hands-on projects.

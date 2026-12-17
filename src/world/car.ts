@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { CarControls, RampSample, RampSurface } from './types.js'
 import { WORLD } from './constants.js'
-import { clamp, createGlowSprite, damp, disposeObject, wrapAngle } from './utils.js'
+import { clamp, createGlowSprite, damp, disposeObject, lerp, wrapAngle } from './utils.js'
 
 export type { CarControls } from './types.js'
 
@@ -81,6 +81,11 @@ export class FuturisticHoverCar {
   private targetLightingScale = 1
   private wasBoosting = false
   private wasJumping = false
+  private wasResetting = false
+  private smoothedThrottle = 0
+  private smoothedSteering = 0
+  private driftFactor = 0
+  private reducedMotion = false
 
   // Animated parts
   private frontLight?: THREE.PointLight
@@ -123,6 +128,17 @@ export class FuturisticHoverCar {
     return this.grounded && this.lastSample !== null
   }
 
+  /** Smoothed steering input (-1 right … 1 left), for HUD/camera feedback. */
+  public get steeringInput(): number { return this.smoothedSteering }
+
+  /** 0 = gripping, 1 = full handbrake drift. */
+  public get driftAmount(): number { return this.driftFactor }
+  public get isDrifting(): boolean { return this.driftFactor > 0.35 }
+  public get boostAmount(): number { return this.boostFactor }
+
+  /** Reduce bobbing/roll/pulsing for prefers-reduced-motion visitors. */
+  public setReducedMotion(reduced: boolean): void { this.reducedMotion = reduced }
+
   /** Unit vector the car faces (reused instance – clone if you keep it). */
   public get forwardVector(): THREE.Vector3 {
     return this._forward.set(Math.sin(this.angle), 0, Math.cos(this.angle))
@@ -152,14 +168,18 @@ export class FuturisticHoverCar {
 
     this.hoverTime += dt * 4.5
 
-    if (controls.reset) this.reset()
+    // Edge-triggered: holding R must not pin the car at spawn forever.
+    if (controls.reset && !this.wasResetting) this.reset()
+    this.wasResetting = !!controls.reset
+    // Self-recovery if physics ever produces a non-finite / fallen state.
+    if (!Number.isFinite(this.position.x + this.position.y + this.position.z) || this.position.y < -4) this.reset()
 
     if (controls.jump && !this.wasJumping) this.tryJump()
     this.wasJumping = !!controls.jump
 
     this.updateBoostEvent(controls)
-    this.updateVelocity(k, controls)
-    this.updateSteering(k, controls)
+    this.updateVelocity(dt, k, controls)
+    this.updateSteering(dt, k, controls)
     this.updateMovement(k)
     this.updateVertical(dt)
     this.updateVisuals(dt, controls)
@@ -188,6 +208,9 @@ export class FuturisticHoverCar {
     this.airTime = 0
     this.grounded = true
     this.wasJumping = false
+    this.smoothedThrottle = 0
+    this.smoothedSteering = 0
+    this.driftFactor = 0
     this.lastSample = null
     this.group.rotation.set(0, 0, 0)
     this.body.rotation.set(0, 0, 0)
@@ -387,40 +410,66 @@ export class FuturisticHoverCar {
     this.wasBoosting = boosting
   }
 
-  private updateVelocity(k: number, c: CarControls): void {
+  private updateVelocity(dt: number, k: number, c: CarControls): void {
     const maxSpeed = c.boost ? this.BOOST_MAX : this.MAX_SPEED
     const control = this.grounded ? 1 : 0.35 // little thrust control in the air
-    const accel = this.ACCELERATION * k * control
     const friction = this.grounded ? this.FRICTION : 0.997
 
-    const throttle = clamp(c.throttle ?? (c.forward && !c.backward ? 1 : c.backward && !c.forward ? -1 : 0), -1, 1)
-    if (throttle > 0) {
+    const rawThrottle = clamp(c.throttle ?? (c.forward && !c.backward ? 1 : c.backward && !c.forward ? -1 : 0), -1, 1)
+    // Smooth digital keys so launches/braking ramp instead of snapping;
+    // releasing (or reversing) responds faster than pressing.
+    const throttleLambda = rawThrottle === 0 || Math.sign(rawThrottle) !== Math.sign(this.smoothedThrottle) ? 14 : 8
+    this.smoothedThrottle = damp(this.smoothedThrottle, rawThrottle, throttleLambda, dt)
+    if (rawThrottle === 0 && Math.abs(this.smoothedThrottle) < 0.02) this.smoothedThrottle = 0
+    const throttle = this.smoothedThrottle
+
+    // Drift state: handbrake + steering at speed. Bleeds speed, sharpens
+    // steering (see updateSteering) and rolls/yaws the body (updateVisuals).
+    const steeringNow = clamp(c.steering ?? (c.left && !c.right ? 1 : c.right && !c.left ? -1 : 0), -1, 1)
+    const wantsDrift = !!c.brake && this.grounded && Math.abs(steeringNow) > 0.25 && Math.abs(this.velocity) > this.MAX_SPEED * 0.38
+    this.driftFactor = damp(this.driftFactor, wantsDrift ? 1 : 0, wantsDrift ? 7 : 5, dt)
+
+    if (throttle > 0.01) {
       if (this.velocity > maxSpeed) {
         // Boost released above normal top speed: ease down instead of snapping.
         this.velocity = Math.max(maxSpeed, this.velocity * Math.pow(this.FRICTION, k))
       } else {
+        // Strong launch that tapers near top speed; boost pulls harder.
+        const headroom = clamp(1 - Math.max(0, this.velocity) / maxSpeed, 0.18, 1)
+        const accel = this.ACCELERATION * (c.boost ? 1.7 : 1.25) * headroom * k * control
         this.velocity = Math.min(this.velocity + accel * throttle, maxSpeed)
       }
-    } else if (throttle < 0) {
-      const factor = this.velocity > 0 ? 1.8 : 1 // brake harder when reversing from forward
-      this.velocity = Math.max(this.velocity - accel * Math.abs(throttle) * factor, -maxSpeed * 0.4)
+    } else if (throttle < -0.01) {
+      const braking = this.velocity > 0.02
+      const factor = braking ? 2.4 : 1 // S/Down is a real brake first, then reverse
+      const accel = this.ACCELERATION * 1.25 * k * control
+      this.velocity = Math.max(this.velocity - accel * Math.abs(throttle) * factor, -maxSpeed * 0.42)
     } else {
       this.velocity *= Math.pow(friction, k)
     }
 
-    if (c.brake && this.grounded) this.velocity *= Math.pow(1 - this.BRAKE_FORCE, k)
-    if (Math.abs(this.velocity) < 0.0005) this.velocity = 0
+    if (c.brake && this.grounded) {
+      // Handbrake: firm stop in a straight line, controlled bleed in a drift.
+      const bleed = lerp(1 - this.BRAKE_FORCE * 1.6, 1 - this.BRAKE_FORCE * 0.55, this.driftFactor)
+      this.velocity *= Math.pow(Math.max(0.8, bleed), k)
+    }
+    if (Math.abs(this.velocity) < 0.0005 && throttle === 0) this.velocity = 0
   }
 
-  private updateSteering(k: number, c: CarControls): void {
+  private updateSteering(dt: number, k: number, c: CarControls): void {
+    const rawSteering = clamp(c.steering ?? (c.left && !c.right ? 1 : c.right && !c.left ? -1 : 0), -1, 1)
+    // Attack/release smoothing removes keyboard twitch while staying responsive.
+    const lambda = rawSteering === 0 ? 13 : 10
+    this.smoothedSteering = damp(this.smoothedSteering, rawSteering, lambda, dt)
+    if (rawSteering === 0 && Math.abs(this.smoothedSteering) < 0.02) this.smoothedSteering = 0
     if (Math.abs(this.velocity) <= 0.015) return
 
-    const authority = clamp(Math.abs(this.velocity) / (this.MAX_SPEED * 0.3), 0.35, 1)
-    const turn = this.TURN_RATE * authority * Math.sign(this.velocity) * k
-
-    const steering = clamp(c.steering ?? (c.left && !c.right ? 1 : c.right && !c.left ? -1 : 0), -1, 1)
-    this.angle += turn * steering
-    this.angle = wrapAngle(this.angle) // bounded: no float drift over long sessions
+    const speedRatio = Math.abs(this.velocity) / this.MAX_SPEED
+    // Easy to place at low speed, calmer at boost speed, sharp again in a drift.
+    const authority = clamp(speedRatio / 0.3, 0.35, 1) * lerp(1, 0.68, clamp(speedRatio - 0.7, 0, 1))
+    const driftBoost = 1 + this.driftFactor * 0.65
+    const turn = this.TURN_RATE * authority * driftBoost * Math.sign(this.velocity) * k
+    this.angle = wrapAngle(this.angle + turn * this.smoothedSteering)
   }
 
   private updateMovement(k: number): void {
@@ -516,10 +565,11 @@ export class FuturisticHoverCar {
     }
     this.rampTilt = damp(this.rampTilt, targetRampPitch, 8, dt)
 
-    const steer = (c.left ? 1 : 0) - (c.right ? 1 : 0)
+    const steer = this.smoothedSteering
     const speedFactor = Math.min(this.speedRatio, 1)
-    const targetPitch = -this.speedRatio * 0.08 + this.rampTilt
-    const targetRoll = -steer * 0.06 * speedFactor * (this.velocity < 0 ? -1 : 1)
+    const motionScale = this.reducedMotion ? 0.35 : 1
+    const targetPitch = (-this.speedRatio * 0.08 + this.rampTilt) * motionScale
+    const targetRoll = (-steer * (0.06 + this.driftFactor * 0.09) * speedFactor * (this.velocity < 0 ? -1 : 1)) * motionScale
 
     this.pitch = damp(this.pitch, targetPitch, 8, dt)
     this.roll = damp(this.roll, targetRoll, 6, dt)
@@ -527,10 +577,12 @@ export class FuturisticHoverCar {
 
     this.body.rotation.x = this.pitch
     this.body.rotation.z = this.roll
-    this.body.position.y = Math.sin(this.hoverTime) * this.BOB_AMPLITUDE - this.impact
+    // Visible drift slip angle: body points into the slide, root keeps physics yaw.
+    this.body.rotation.y = steer * this.driftFactor * 0.32 * motionScale
+    this.body.position.y = (this.reducedMotion ? 0 : Math.sin(this.hoverTime) * this.BOB_AMPLITUDE) - this.impact
 
     // Neon reactions
-    const pulse = 1 + Math.sin(this.hoverTime * 2) * 0.08
+    const pulse = this.reducedMotion ? 1 : 1 + Math.sin(this.hoverTime * 2) * 0.08
     const glow = (1.6 + this.speedRatio * 1.1 + this.boostFactor * 0.9) * pulse * this.lightingScale
     if (this.thrusterGlowMaterial) this.thrusterGlowMaterial.emissiveIntensity = glow
 

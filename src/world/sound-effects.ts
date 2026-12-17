@@ -25,21 +25,21 @@ export class SoundEffects {
     if (this.master) this.master.gain.setTargetAtTime(this.volume, this.context!.currentTime, 0.04)
   }
 
-  public play(kind: 'select' | 'open' | 'preset' = 'select'): void {
+  public play(kind: 'select' | 'open' | 'preset' | 'boost' | 'discover' = 'select'): void {
     if (!this.enabled || !this.context || !this.master || this.context.state !== 'running') return
     const now = this.context.currentTime
     const oscillator = this.context.createOscillator()
     const envelope = this.context.createGain()
-    const start = kind === 'open' ? 440 : kind === 'preset' ? 620 : 520
+    const start = kind === 'open' ? 440 : kind === 'preset' ? 620 : kind === 'boost' ? 240 : kind === 'discover' ? 660 : 520
     oscillator.type = kind === 'open' ? 'sine' : 'triangle'
     oscillator.frequency.setValueAtTime(start, now)
-    oscillator.frequency.exponentialRampToValueAtTime(start * 1.32, now + 0.09)
+    oscillator.frequency.exponentialRampToValueAtTime(start * (kind === 'boost' ? 2.1 : 1.32), now + (kind === 'boost' ? 0.18 : 0.09))
     envelope.gain.setValueAtTime(0.0001, now)
-    envelope.gain.exponentialRampToValueAtTime(kind === 'open' ? 0.075 : 0.045, now + 0.012)
-    envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.15)
+    envelope.gain.exponentialRampToValueAtTime(kind === 'open' || kind === 'discover' ? 0.075 : 0.045, now + 0.012)
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + (kind === 'boost' ? 0.24 : 0.15))
     oscillator.connect(envelope).connect(this.master)
     oscillator.start(now)
-    oscillator.stop(now + 0.16)
+    oscillator.stop(now + (kind === 'boost' ? 0.25 : 0.16))
   }
 
   public dispose(): void {

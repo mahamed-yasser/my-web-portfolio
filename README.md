@@ -17,13 +17,13 @@
 
 ## 🌌 About the Project
 
-This immersive, interactive 3D web portfolio showcases modern browser-based 3D experiences, dynamic interface components, and full-stack development skills. Visitors can drive a hover car through a stylized world and discover interactive zones for projects, skills, experience, and contact details.
+This immersive, interactive 3D web portfolio showcases modern browser-based 3D experiences, dynamic interface components, and web development skills. Visitors can drive a hover car through a stylized world and discover interactive zones for projects, skills, experience, and contact details.
 
 The experience also includes a classic portfolio view, so visitors can browse the same work in a familiar, readable layout.
 
 ## 👋 About the Developer
 
-Designed and developed by **Mahamed Yasser**, a **Full-Stack Developer & 3D Web Creator** interested in interactive web experiences, Python development, and automation.
+Designed and developed by **Mahamed Yasser**, a **Web & Python Developer and Video Editor** interested in interactive web experiences, Python development, and automation.
 
 ## ✨ Features
 
@@ -44,7 +44,6 @@ Designed and developed by **Mahamed Yasser**, a **Full-Stack Developer & 3D Web 
 | TypeScript and JavaScript | Application logic and interactive features |
 | HTML and CSS | Semantic page structure, layout, and responsive styling |
 | [Cloudflare Pages](https://pages.cloudflare.com/) | Live portfolio deployment |
-| GSAP, Howler.js, lil-gui | Animation, audio, and development controls |
 
 > React is among Mahamed's learning skills; this portfolio itself is built with Three.js, TypeScript, and Vite without React or Tailwind CSS.
 
