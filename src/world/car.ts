@@ -136,6 +136,13 @@ export class FuturisticHoverCar {
   public get isDrifting(): boolean { return this.driftFactor > 0.35 }
   public get boostAmount(): number { return this.boostFactor }
 
+  /** Launch-pad impulse: jump straight to near boost speed, forward only. */
+  public applyBoostPad(): void {
+    if (this.velocity < 0) this.velocity = 0
+    this.velocity = Math.max(this.velocity, this.BOOST_MAX * 0.92)
+    this.onBoost?.()
+  }
+
   /** Reduce bobbing/roll/pulsing for prefers-reduced-motion visitors. */
   public setReducedMotion(reduced: boolean): void { this.reducedMotion = reduced }
 

@@ -392,6 +392,16 @@
     .drive-hud.discovered { border-color: rgba(52,211,153,.9); }
     @media (max-width: 760px) { .drive-hud { bottom: calc(82px + env(safe-area-inset-bottom)); gap: 8px; padding: 8px 11px; font-size: .76rem; } .drive-hud .drive-speed { min-width: 62px; } }
     @media (prefers-reduced-motion: reduce) { .drive-hud .drive-arrow { transition: none; } }
+    .trial-hud { position: absolute; left: 50%; bottom: calc(max(78px, env(safe-area-inset-bottom) + 78px) + 52px); transform: translateX(-50%); z-index: 24; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 7px 14px; border: 1px solid rgba(240,165,11,.55); border-radius: 999px; color: #fef3c7; background: rgba(30,20,4,.85); box-shadow: 0 10px 30px rgba(2,6,23,.45); backdrop-filter: blur(10px); font: 700 .82rem/1.25 system-ui, sans-serif; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .trial-hud[hidden] { display: none; }
+    .trial-hud .trial-best { color: #fcd34d; font-weight: 600; }
+    .district-card { position: absolute; z-index: 23; top: calc(84px + env(safe-area-inset-top)); inset-inline-start: max(14px, env(safe-area-inset-left)); width: min(300px, calc(100vw - 28px)); padding: 12px 14px; border: 1px solid rgba(103,232,249,.4); border-radius: 14px; color: #e2e8f0; background: rgba(7,17,31,.86); box-shadow: 0 12px 36px rgba(2,6,23,.5); backdrop-filter: blur(12px); font: 500 .85rem/1.45 system-ui, sans-serif; }
+    .district-card[hidden] { display: none; }
+    .district-card h3 { margin: 0 0 4px; color: #a5f3fc; font-size: 1rem; }
+    .district-card p { margin: 0; color: #cbd5e1; }
+    .district-card button { margin-top: 10px; min-height: 44px; padding: 8px 16px; border: 1px solid #67e8f9; border-radius: 10px; color: #07111f; background: #67e8f9; font: inherit; font-weight: 700; cursor: pointer; }
+    .district-card button:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
+    @media (max-width: 760px) { .district-card { top: calc(128px + env(safe-area-inset-top)); width: min(250px, calc(100vw - 28px)); padding: 10px 12px; font-size: .8rem; } .trial-hud { bottom: calc(134px + env(safe-area-inset-bottom)); font-size: .76rem; } }
 
     /* Skip Button */
     .skip-btn {
@@ -761,11 +771,14 @@
     <div class="minimap"><canvas id="minimap-canvas"></canvas></div>
 
     <div class="drive-hud" id="drive-hud" data-state="cruise" aria-hidden="true"><span class="drive-arrow" id="drive-arrow">↑</span><span class="drive-objective" id="drive-objective"></span><span class="drive-meta" id="drive-progress"></span><span class="drive-speed" id="drive-speed">0 km/h</span></div>
+    <div class="trial-hud" id="trial-hud" hidden aria-live="polite"><span id="trial-status"></span><span class="trial-best" id="trial-best"></span></div>
+    <aside class="district-card" id="district-card" hidden aria-live="polite"><h3 id="district-card-title"></h3><p id="district-card-desc"></p><button type="button" id="district-card-action"></button></aside>
     <!-- Controls -->
     <div class="controls-hint">
       <div data-i18n="controls_drive">WASD / Arrows — Drive</div>
       <div data-i18n="controls_actions">Space — Handbrake / Drift | Shift — Boost</div>
       <div data-i18n="controls_reset">R — Reset</div>
+      <div data-i18n="controls_trial">T — Time Trial | E — Interact</div>
     </div>
 
     <!-- Skip -->

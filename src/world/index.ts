@@ -46,3 +46,7 @@ export type {
   AchievementTotals
 } from './achievements.js'
 
+export { CITY_DISTRICTS, PortfolioCity } from './city.js'
+export type { CityBoostPad, CityCheckpoint, CityDistrict, CityQuality } from './city.js'
+export { TimeTrial, formatTrialTime } from './time-trial.js'
+export type { TrialCheckpoint, TrialEvent, TrialState } from './time-trial.js'

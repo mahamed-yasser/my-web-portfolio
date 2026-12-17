@@ -7,6 +7,8 @@ import { achievements, ACHIEVEMENTS } from './world/achievements.js'
 import { FuturisticHoverCar } from './world/car.js'
 import { getDefaultClearZones, SynthwaveWorld } from './world/synthwave-world.js'
 import { createCentralHub, ProjectStations } from './world/portfolio-space.js'
+import { CITY_DISTRICTS, PortfolioCity, type CityDistrict } from './world/city.js'
+import { TimeTrial, formatTrialTime } from './world/time-trial.js'
 import { SoundEffects } from './world/sound-effects.js'
 import type { Spaceship } from './world/spaceships.js'
 import type { MiniGameField, NeonRing } from './world/minigames.js'
@@ -90,6 +92,18 @@ synthwaveWorld.init()
 const centralHub = createCentralHub(scene)
 const projectTitle = (index: number) => t(`project_title_${index}` as any)
 const projectStations = new ProjectStations(scene, profile.projects, projectTitle)
+const cityLabel = (key: string) => t(key as any)
+const city = new PortfolioCity(scene, {
+  quality: mobileViewport ? (constrainedDevice ? 'low' : 'medium') : 'high',
+  labelFor: cityLabel
+})
+const districtZone: Record<CityDistrict['id'], string> = {
+  automation: 'about', projects: 'projects', skills: 'skills', video: 'experience', contact: 'contact'
+}
+let trialStorage: Storage | null = null
+try { trialStorage = window.localStorage } catch { trialStorage = null }
+const timeTrial = new TimeTrial(city.checkpoints, { storage: trialStorage, storageKey: 'portfolio-city-time-trial-best', ringBonusSeconds: 2 })
+const boostPadCooldowns = new Map<number, number>()
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const soundEffects = new SoundEffects()
 const displayedSkillGroups = (): Array<[string, string[]]> => [
@@ -566,7 +580,13 @@ function setExperienceMode(mode: ExperienceMode) {
     cameraDirector = null
     projectStations.setSelected(activeProjectIndex)
   } else {
-    const zoneSteps = zones.map(zone => ({ position: zone.pos.clone(), label: t(zoneLabelKeys[zone.name as keyof typeof zoneLabelKeys]) }))
+    const zoneSteps = zones.map(zone => {
+      const district = CITY_DISTRICTS.find(item => districtZone[item.id] === zone.name)
+      const label = district
+        ? t('tour_district_caption').replace('{name}', t(district.labelKey as any)).replace('{desc}', t(`${district.labelKey}_desc` as any))
+        : t(zoneLabelKeys[zone.name as keyof typeof zoneLabelKeys])
+      return { position: zone.pos.clone(), label }
+    })
     const projectSteps = projectStations.positions.map((position, projectIndex) => ({ position: position.clone(), projectIndex, label: projectTitle(projectIndex) }))
     tourSteps = [...zoneSteps.slice(0, 2), ...projectSteps, ...zoneSteps.slice(2)]
     tourStep = 0
@@ -608,7 +628,7 @@ function buildUniverseControls() {
   const panel = document.createElement('section')
   panel.id = 'universe-controls'
   panel.setAttribute('aria-label', t('world_controls'))
-  panel.innerHTML = `<button type="button" class="uc-title" aria-expanded="true">${t('world_controls')}</button><div class="uc-row"><button type="button" data-mode="free" aria-pressed="true">${t('world_free')}</button><button type="button" data-mode="guided" aria-pressed="false">${t('world_guided')}</button><button type="button" data-mode="cinematic" aria-pressed="false">${t('world_cinematic')}</button></div><div class="uc-detail"><button type="button" data-tour-next>${t('world_next')}</button><button type="button" data-tour-exit>${t('world_exit')}</button><span id="tour-caption" aria-live="polite"></span></div><div class="uc-row"><label for="world-preset">${t('world_preset')}</label><select id="world-preset" aria-label="${t('world_preset')}"><option value="neon">${t('preset_neon')}</option><option value="dark">${t('preset_dark')}</option><option value="clean">${t('preset_clean')}</option><option value="sunset">${t('preset_sunset')}</option></select></div><div class="uc-style-state" id="world-preset-active" aria-live="polite"></div><div class="uc-row"><label><input id="world-sound" type="checkbox"> ${t('world_sound')}</label><input id="world-volume" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="${t('world_volume')}"></div>`
+  panel.innerHTML = `<button type="button" class="uc-title" aria-expanded="true">${t('world_controls')}</button><div class="uc-row"><button type="button" data-mode="free" aria-pressed="true">${t('world_free')}</button><button type="button" data-mode="guided" aria-pressed="false">${t('world_guided')}</button><button type="button" data-mode="cinematic" aria-pressed="false">${t('world_cinematic')}</button></div><div class="uc-detail"><button type="button" data-tour-next>${t('world_next')}</button><button type="button" data-tour-exit>${t('world_exit')}</button><span id="tour-caption" aria-live="polite"></span></div><div class="uc-row"><button type="button" data-trial-toggle aria-pressed="false">${t('trial_start')}</button><span id="trial-best-label"></span></div><div class="uc-row"><label for="world-preset">${t('world_preset')}</label><select id="world-preset" aria-label="${t('world_preset')}"><option value="neon">${t('preset_neon')}</option><option value="dark">${t('preset_dark')}</option><option value="clean">${t('preset_clean')}</option><option value="sunset">${t('preset_sunset')}</option></select></div><div class="uc-style-state" id="world-preset-active" aria-live="polite"></div><div class="uc-row"><label><input id="world-sound" type="checkbox"> ${t('world_sound')}</label><input id="world-volume" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="${t('world_volume')}"></div>`
   const presetSelect = panel.querySelector<HTMLSelectElement>('#world-preset')
   if (presetSelect) presetSelect.value = activeWorldPreset
   updatePresetLabel()
@@ -622,6 +642,7 @@ function buildUniverseControls() {
   panel.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(button => button.addEventListener('click', () => { setExperienceMode(button.dataset.mode as ExperienceMode); soundEffects.play('select') }))
   panel.querySelector<HTMLButtonElement>('[data-tour-next]')?.addEventListener('click', () => { tourStep++; if (tourStep >= tourSteps.length) setExperienceMode('free'); else moveTourToStep() })
   panel.querySelector<HTMLButtonElement>('[data-tour-exit]')?.addEventListener('click', () => setExperienceMode('free'))
+  panel.querySelector<HTMLButtonElement>('[data-trial-toggle]')?.addEventListener('click', () => toggleTimeTrial())
   panel.querySelector<HTMLSelectElement>('#world-preset')?.addEventListener('change', event => { applyWorldPreset((event.currentTarget as HTMLSelectElement).value); soundEffects.play('preset') })
   panel.querySelector<HTMLInputElement>('#world-sound')?.addEventListener('change', event => { void soundEffects.setEnabled((event.currentTarget as HTMLInputElement).checked); if ((event.currentTarget as HTMLInputElement).checked) soundEffects.play('select') })
   panel.querySelector<HTMLInputElement>('#world-volume')?.addEventListener('input', event => soundEffects.setVolume(Number((event.currentTarget as HTMLInputElement).value)))
@@ -1169,6 +1190,10 @@ document.addEventListener('localechange', () => {
     zone.labelTexture.needsUpdate = true
   })
   projectStations.refreshLabels(projectTitle)
+  city.refreshLabels(cityLabel)
+  activeDistrictId = null
+  lastTrialStatus = ''
+  lastTrialBest = ''
 })
 achievements.onChange(() => { populateClassicView(); populateAchievementsPanel() })
 
@@ -1206,6 +1231,129 @@ document.addEventListener('submit', event => {
   window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 })
 
+
+// ─── City gameplay: time trial, boost pads, collisions, districts ───
+let trialFinishMessage = ''
+let lastTrialStatus = ''
+let lastTrialBest = ''
+
+function toggleTimeTrial() {
+  if (timeTrial.state === 'running') {
+    timeTrial.cancel()
+    trialFinishMessage = ''
+  } else {
+    window.closeZone()
+    heroDismissed = true
+    document.querySelector('.hero-intro')?.setAttribute('hidden', '')
+    resetCarAndCamera()
+    trialFinishMessage = ''
+    timeTrial.start(performance.now())
+    soundEffects.play('select')
+  }
+  lastTrialStatus = ''
+  updateTrialHud()
+}
+
+function handleTrialEvents(events: ReturnType<TimeTrial['update']>) {
+  for (const event of events) {
+    if (event.type === 'checkpoint') soundEffects.play('discover')
+    else if (event.type === 'ring-bonus') soundEffects.play('discover')
+    else if (event.type === 'finished') {
+      trialFinishMessage = `${t('trial_finish').replace('{time}', formatTrialTime(event.elapsed))}${event.isRecord ? ` · ${t('trial_record')}` : ''}`
+      soundEffects.play('open')
+      const hud = document.getElementById('drive-hud')
+      hud?.classList.add('discovered')
+      window.setTimeout(() => hud?.classList.remove('discovered'), 1800)
+    }
+  }
+}
+
+function updateTrialHud() {
+  const hud = document.getElementById('trial-hud')
+  const status = document.getElementById('trial-status')
+  const best = document.getElementById('trial-best')
+  const toggle = document.querySelector<HTMLButtonElement>('[data-trial-toggle]')
+  const bestLabel = document.getElementById('trial-best-label')
+  const bestText = timeTrial.bestTime === null ? '' : t('trial_best').replace('{time}', formatTrialTime(timeTrial.bestTime))
+  if (bestText !== lastTrialBest) {
+    lastTrialBest = bestText
+    if (best) best.textContent = bestText
+    if (bestLabel) bestLabel.textContent = bestText
+  }
+  if (toggle) {
+    const running = timeTrial.state === 'running'
+    toggle.textContent = running ? t('trial_stop') : t('trial_start')
+    toggle.setAttribute('aria-pressed', String(running))
+  }
+  if (!hud || !status) return
+  let text = ''
+  if (timeTrial.state === 'running') {
+    const next = city.checkpoints[timeTrial.checkpointIndex]
+    const district = next ? CITY_DISTRICTS.find(item => item.id === next.districtId) : undefined
+    const name = district ? t(district.labelKey as any) : ''
+    const distance = Math.round(timeTrial.distanceToNext(car.position) ?? 0)
+    text = `${t('trial_time').replace('{time}', formatTrialTime(timeTrial.elapsed(performance.now())))} · ${t('trial_next')
+      .replace('{current}', String(Math.min(timeTrial.checkpointIndex + 1, timeTrial.totalCheckpoints)))
+      .replace('{total}', String(timeTrial.totalCheckpoints))
+      .replace('{name}', name)
+      .replace('{distance}', String(distance))}`
+  } else if (trialFinishMessage) {
+    text = trialFinishMessage
+  }
+  hud.hidden = !text
+  if (text && text !== lastTrialStatus) { status.textContent = text; lastTrialStatus = text }
+}
+
+function updateCityGameplay(nowMs: number) {
+  if (timeTrial.state === 'running') handleTrialEvents(timeTrial.update(car.position, nowMs))
+  city.boostPads.forEach((pad, index) => {
+    const readyAt = boostPadCooldowns.get(index) ?? 0
+    if (nowMs < readyAt) return
+    if (Math.hypot(pad.x - car.position.x, pad.z - car.position.z) <= pad.radius && car.velocity > -0.1) {
+      boostPadCooldowns.set(index, nowMs + 2500)
+      car.applyBoostPad()
+      achievements.recordBoost()
+    }
+  })
+  // Soft circle collision with buildings/lamps/trees: push out, bleed speed.
+  for (const collider of city.colliders) {
+    if (collider.h !== undefined && car.position.y > collider.h) continue
+    const dx = car.position.x - collider.x
+    const dz = car.position.z - collider.z
+    const minDistance = collider.r + 1.15
+    const distanceSq = dx * dx + dz * dz
+    if (distanceSq >= minDistance * minDistance || distanceSq === 0) continue
+    const distance = Math.sqrt(distanceSq)
+    car.position.x = collider.x + (dx / distance) * minDistance
+    car.position.z = collider.z + (dz / distance) * minDistance
+    car.velocity *= 0.72
+  }
+}
+
+let activeDistrictId: CityDistrict['id'] | null = null
+function updateDistrictCard() {
+  const card = document.getElementById('district-card')
+  const title = document.getElementById('district-card-title')
+  const desc = document.getElementById('district-card-desc')
+  const action = document.getElementById('district-card-action') as HTMLButtonElement | null
+  if (!card || !title || !desc || !action) return
+  const nearest = CITY_DISTRICTS
+    .map(district => ({ district, distance: Math.hypot(district.x - car.position.x, district.z - car.position.z) }))
+    .sort((a, b) => a.distance - b.distance)[0]
+  const show = nearest && nearest.distance < 46 && !pinnedZone && timeTrial.state !== 'running'
+  if (!show) { card.hidden = true; activeDistrictId = null; return }
+  if (activeDistrictId !== nearest.district.id) {
+    activeDistrictId = nearest.district.id
+    title.textContent = t(nearest.district.labelKey as any)
+    desc.textContent = t(`${nearest.district.labelKey}_desc` as any)
+    action.textContent = nearest.district.id === 'contact' ? t('district_contact_cta') : t('district_open')
+  }
+  card.hidden = false
+}
+document.getElementById('district-card-action')?.addEventListener('click', () => {
+  if (activeDistrictId) revealZone(districtZone[activeDistrictId])
+})
+
 // ─── Drive HUD: nearest unvisited zone + speed ────────────────
 const driveHud = document.getElementById('drive-hud')
 const driveArrow = document.getElementById('drive-arrow')
@@ -1224,15 +1372,22 @@ function updateDriveHud() {
     .map(zone => ({ zone, distance: Math.hypot(zone.pos.x - car.position.x, zone.pos.z - car.position.z) }))
     .sort((a, b) => a.distance - b.distance)
   const next = remaining[0]
-  const objectiveText = next
+  const trialNext = timeTrial.state === 'running' ? city.checkpoints[timeTrial.checkpointIndex] : undefined
+  const trialDistrict = trialNext ? CITY_DISTRICTS.find(item => item.id === trialNext.districtId) : undefined
+  const objectiveText = trialNext && trialDistrict
+    ? t('trial_next').replace('{current}', String(timeTrial.checkpointIndex + 1)).replace('{total}', String(timeTrial.totalCheckpoints)).replace('{name}', t(trialDistrict.labelKey as any)).replace('{distance}', String(Math.round(timeTrial.distanceToNext(car.position) ?? 0)))
+    : next
     ? t('drive_next').replace('{name}', t(zoneLabelKeys[next.zone.name as keyof typeof zoneLabelKeys])).replace('{distance}', String(Math.round(next.distance)))
     : t('drive_complete')
   if (objectiveText !== lastObjectiveText && driveObjective) { driveObjective.textContent = objectiveText; lastObjectiveText = objectiveText }
-  const progressText = `${Math.min(visited.size, zones.length)}/${zones.length}`
+  const progressText = timeTrial.state === 'running'
+    ? `${timeTrial.checkpointIndex}/${timeTrial.totalCheckpoints}`
+    : `${Math.min(visited.size, zones.length)}/${zones.length}`
   if (progressText !== lastProgressText && driveProgress) { driveProgress.textContent = progressText; lastProgressText = progressText }
   if (driveArrow) {
-    if (next) {
-      const bearing = Math.atan2(next.zone.pos.x - car.position.x, next.zone.pos.z - car.position.z)
+    const arrowTarget = trialNext ?? (next ? { x: next.zone.pos.x, z: next.zone.pos.z } : undefined)
+    if (arrowTarget) {
+      const bearing = Math.atan2(arrowTarget.x - car.position.x, arrowTarget.z - car.position.z)
       const relative = Math.atan2(Math.sin(bearing - car.angle), Math.cos(bearing - car.angle))
       // World +X is screen-left from the chase camera, hence the sign flip.
       driveArrow.style.transform = `rotate(${-relative}rad)`
@@ -1265,6 +1420,24 @@ function drawMinimap() {
   const scale = 0.38
   const cx = 80, cy = 80
 
+  mmCtx.strokeStyle = 'rgba(103,232,249,.35)'
+  mmCtx.lineWidth = 2
+  zones.forEach(zone => {
+    mmCtx.beginPath()
+    mmCtx.moveTo(cx - car.position.x * scale, cy - car.position.z * scale)
+    mmCtx.lineTo((zone.pos.x - car.position.x) * scale + cx, (zone.pos.z - car.position.z) * scale + cy)
+    mmCtx.stroke()
+  })
+  if (timeTrial.state === 'running') {
+    const cp = city.checkpoints[timeTrial.checkpointIndex]
+    if (cp) {
+      mmCtx.strokeStyle = '#fbbf24'
+      mmCtx.lineWidth = 3
+      mmCtx.beginPath()
+      mmCtx.arc((cp.x - car.position.x) * scale + cx, (cp.z - car.position.z) * scale + cy, 9, 0, Math.PI * 2)
+      mmCtx.stroke()
+    }
+  }
   zones.forEach(zone => {
     const dx = (zone.pos.x - car.position.x) * scale + cx
     const dz = (zone.pos.z - car.position.z) * scale + cy
@@ -1403,7 +1576,11 @@ function animate() {
   const drivenDistance = Math.max(0, car.distanceTraveled - lastAchievementDistance)
   if (drivenDistance > 0) achievements.addDistance(drivenDistance)
   lastAchievementDistance = car.distanceTraveled
-  ringsField?.collectRings(car.position, event => achievements.recordRing(event.id))
+  ringsField?.collectRings(car.position, event => {
+    achievements.recordRing(event.id)
+    if (timeTrial.state === 'running') handleTrialEvents(timeTrial.recordRing(performance.now()))
+  })
+  updateCityGameplay(performance.now())
   car.handleRampCollisions(ramps, delta)
   updateCamera(delta)
   checkZones()
@@ -1413,7 +1590,9 @@ function animate() {
     hudElapsed = 0
     drawMinimap()
     updateDriveHud()
+    updateDistrictCard()
   }
+  updateTrialHud()
   // Animate zones floating
   if (!reducedMotion.matches) {
     zones.forEach((z, i) => { z.group.position.y = Math.sin(time * 1.5 + i) * 0.25 })
@@ -1423,6 +1602,7 @@ function animate() {
 
   // Update synthwave world
   synthwaveWorld.update(time)
+  city.update(time, delta, reducedMotion.matches, timeTrial.state === 'running' ? timeTrial.checkpointIndex : -1)
 
   // Animate spaceships
   ships.forEach(ship => ship.update(delta))
@@ -1501,6 +1681,11 @@ document.getElementById('hero-projects')?.addEventListener('click', () => reveal
 document.getElementById('world-interaction')?.addEventListener('click', activateInteraction)
 window.addEventListener('keydown', event => {
   const phaseThreeOpen = document.querySelector('#assistant-panel:not([hidden]), #terminal-panel:not([hidden]), #recruiter-panel:not([hidden]), #project-detail-panel:not([hidden]), #project-gallery-viewer:not([hidden])') !== null
+  if (event.code === 'KeyT' && !isEditableTarget(event.target) && !phaseThreeOpen && !document.getElementById('classic-view')?.classList.contains('active')) {
+    event.preventDefault()
+    toggleTimeTrial()
+    return
+  }
   if (event.code !== 'KeyE' || isEditableTarget(event.target) || phaseThreeOpen || document.getElementById('classic-view')?.classList.contains('active')) return
   if (!activeInteraction) return
   event.preventDefault()
