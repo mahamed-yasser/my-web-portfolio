@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="ClipCutter: a 16:9 video reframed to 9:16 above an editing timeline with clips, audio waveform and subtitles">
+  <title>ClipCutter — Python and FFmpeg video CLI</title>
+  <desc>A 16:9 frame reframed to a 9:16 phone frame, clipcutter trim, join, reframe and batch commands, and a timeline with coloured clips, an audio waveform and a subtitle track.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1a33"/><stop offset="1" stop-color="#050e1f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#7dd3fc" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="540" fill="url(#bg)"/>
+  <rect width="960" height="540" fill="url(#grid)"/>
+  <circle cx="120" cy="40" r="300" fill="url(#glow)"/>
+  <circle cx="60" cy="540" r="240" fill="url(#glow)" opacity="0.55"/>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e7490"/><stop offset="0.65" stop-color="#164e63"/><stop offset="1" stop-color="#0b2a44"/>
+    </linearGradient>
+  </defs>
+  <rect x="48" y="34" width="7" height="46" rx="3.5" fill="#f5b942"/>
+  <text x="72" y="74" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="54" font-weight="800" letter-spacing="-1" fill="#f1f7ff">ClipCutter</text>
+  <circle cx="388" cy="60" r="5" fill="#22d3ee"/>
+  <text x="406" y="69" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="26" font-weight="600" fill="#9db8d6">Video automation</text>
+  <rect x="660" y="34" width="252" height="46" rx="23" fill="#0b2a44" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="786.0" y="65" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="23" font-weight="700" letter-spacing="2" fill="#22d3ee">PYTHON + FFmpeg</text>
+  <rect x="48" y="118" width="384" height="216" rx="16" fill="#000000" opacity="0.35"/>
+  <clipPath id="wide"><rect x="48" y="110" width="384" height="216" rx="16"/></clipPath>
+  <g clip-path="url(#wide)">
+    <rect x="48" y="110" width="384" height="216" fill="url(#sky)"/>
+    <circle cx="324" cy="175" r="28" fill="#f5b942"/>
+    <polygon points="48,326 179,201 286,326" fill="#155e75"/>
+    <polygon points="194,326 324,222 432,326" fill="#0b3550"/>
+    <polygon points="48,326 132,253 240,326" fill="#082a42"/>
+  </g>
+  <rect x="48" y="110" width="384" height="216" rx="16" fill="none" stroke="#3d6a94" stroke-width="2"/>
+  <circle cx="240" cy="208" r="30" fill="#04101f" opacity="0.55"/>
+  <polygon points="230,192 230,224 258,208" fill="#f1f7ff"/>
+  <rect x="64" y="126" width="82" height="38" rx="19" fill="#04101f" opacity="0.72"/>
+  <text x="105" y="153" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="24" font-weight="700" fill="#f1f7ff">16:9</text>
+  <rect x="84" y="278" width="312" height="36" rx="9" fill="#04101f" opacity="0.78"/>
+  <text x="240" y="303" text-anchor="middle" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="24" font-weight="700" fill="#f1f7ff">Trim. Join. Reframe.</text>
+  <path d="M444 222 H492 M478 206 L496 222 L478 238" fill="none" stroke="#f5b942" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <clipPath id="phone"><rect x="512" y="110" width="122" height="216" rx="16"/></clipPath>
+  <g clip-path="url(#phone)">
+    <rect x="512" y="110" width="122" height="216" fill="url(#sky)"/>
+    <circle cx="600" cy="175" r="28" fill="#f5b942"/>
+    <polygon points="512,326 553,201 588,326" fill="#155e75"/>
+    <polygon points="558,326 600,222 634,326" fill="#0b3550"/>
+    <polygon points="512,326 539,253 573,326" fill="#082a42"/>
+  </g>
+  <rect x="512" y="110" width="122" height="216" rx="16" fill="none" stroke="#3d6a94" stroke-width="2"/>
+  <rect x="532" y="122" width="82" height="38" rx="19" fill="#04101f" opacity="0.72"/>
+  <text x="573" y="149" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="24" font-weight="700" fill="#f1f7ff">9:16</text>
+  <rect x="526" y="278" width="94" height="36" rx="9" fill="#04101f" opacity="0.78"/>
+  <text x="573" y="303" text-anchor="middle" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="23" font-weight="700" fill="#f1f7ff">Ready!</text>
+  <rect x="662" y="110" width="250" height="216" rx="16" fill="#08182f" stroke="#1d4468" stroke-width="2"/>
+  <text x="686" y="152" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="26" xml:space="preserve"><tspan fill="#f5b942" font-weight="700">$</tspan><tspan fill="#f1f7ff" font-weight="700"> clipcutter</tspan></text>
+  <line x1="686" y1="168" x2="888" y2="168" stroke="#1d4468" stroke-width="1.5"/>
+  <text x="682" y="206" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="24" font-weight="700" fill="#34d399">✓</text>
+  <text x="710" y="206" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="25" xml:space="preserve"><tspan fill="#22d3ee" font-weight="700">trim</tspan><tspan fill="#c9def5"></tspan></text>
+  <text x="682" y="246" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="24" font-weight="700" fill="#34d399">✓</text>
+  <text x="710" y="246" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="25" xml:space="preserve"><tspan fill="#22d3ee" font-weight="700">join</tspan><tspan fill="#c9def5"></tspan></text>
+  <text x="682" y="286" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="24" font-weight="700" fill="#34d399">✓</text>
+  <text x="710" y="286" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="25" xml:space="preserve"><tspan fill="#22d3ee" font-weight="700">reframe</tspan><tspan fill="#c9def5"> 9:16</tspan></text>
+  <text x="682" y="326" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="24" font-weight="700" fill="#34d399">✓</text>
+  <text x="710" y="326" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="25" xml:space="preserve"><tspan fill="#22d3ee" font-weight="700">batch</tspan><tspan fill="#c9def5"> ./clips</tspan></text>
+  <rect x="48" y="350" width="864" height="142" rx="16" fill="#08182f" stroke="#1d4468" stroke-width="2"/>
+  <line x1="84" y1="372" x2="84" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <text x="84" y="366" text-anchor="start" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="20" fill="#9db8d6">00:00</text>
+  <line x1="134" y1="378" x2="134" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <line x1="183" y1="378" x2="183" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <line x1="232" y1="378" x2="232" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <line x1="282" y1="372" x2="282" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <text x="282" y="366" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="20" fill="#9db8d6">00:10</text>
+  <line x1="332" y1="378" x2="332" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <line x1="381" y1="378" x2="381" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <line x1="430" y1="378" x2="430" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <line x1="480" y1="372" x2="480" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <text x="480" y="366" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="20" fill="#9db8d6">00:20</text>
+  <line x1="530" y1="378" x2="530" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <line x1="579" y1="378" x2="579" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <line x1="628" y1="378" x2="628" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <line x1="678" y1="372" x2="678" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <text x="678" y="366" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="20" fill="#9db8d6">00:30</text>
+  <line x1="728" y1="378" x2="728" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <line x1="777" y1="378" x2="777" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <line x1="826" y1="378" x2="826" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <line x1="876" y1="372" x2="876" y2="384" stroke="#5f7ea3" stroke-width="2"/>
+  <text x="884" y="366" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="20" fill="#9db8d6">00:40</text>
+  <rect x="84" y="392" width="186" height="42" rx="9" fill="#22d3ee"/>
+  <text x="100" y="421" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#06283a">intro.mp4</text>
+  <rect x="278" y="392" width="148" height="42" rx="9" fill="#a78bfa"/>
+  <text x="294" y="421" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#241145">hook</text>
+  <rect x="434" y="392" width="206" height="42" rx="9" fill="#f5b942"/>
+  <text x="450" y="421" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#3a2703">main.mp4</text>
+  <rect x="648" y="392" width="228" height="42" rx="9" fill="#fb7185"/>
+  <text x="664" y="421" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#3d0a18">outro.mp4</text>
+  <rect x="84" y="440" width="792" height="24" rx="8" fill="#0b2a44"/>
+  <rect x="92" y="447" width="9" height="10" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="109" y="443" width="9" height="18" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="127" y="439" width="9" height="26" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="144" y="445" width="9" height="14" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="162" y="441" width="9" height="22" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="179" y="437" width="9" height="30" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="196" y="444" width="9" height="16" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="214" y="440" width="9" height="24" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="231" y="446" width="9" height="12" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="249" y="438" width="9" height="28" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="266" y="442" width="9" height="20" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="283" y="444" width="9" height="15" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="301" y="438" width="9" height="27" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="318" y="442" width="9" height="19" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="336" y="446" width="9" height="11" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="353" y="440" width="9" height="25" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="370" y="436" width="9" height="31" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="388" y="444" width="9" height="17" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="405" y="440" width="9" height="23" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="423" y="446" width="9" height="13" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="440" y="438" width="9" height="29" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="457" y="442" width="9" height="21" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="475" y="445" width="9" height="14" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="492" y="439" width="9" height="26" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="510" y="443" width="9" height="18" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="527" y="437" width="9" height="30" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="544" y="446" width="9" height="12" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="562" y="441" width="9" height="22" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="579" y="444" width="9" height="16" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="597" y="438" width="9" height="28" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="614" y="442" width="9" height="20" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="631" y="444" width="9" height="15" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="649" y="440" width="9" height="24" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="666" y="446" width="9" height="11" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="684" y="438" width="9" height="27" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="701" y="442" width="9" height="19" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="718" y="440" width="9" height="23" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="736" y="445" width="9" height="14" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="753" y="439" width="9" height="26" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="771" y="444" width="9" height="17" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="788" y="442" width="9" height="21" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="805" y="446" width="9" height="13" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="823" y="440" width="9" height="25" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="840" y="443" width="9" height="18" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="858" y="446" width="9" height="12" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="875" y="441" width="9" height="22" rx="4.5" fill="#22d3ee" opacity="0.75"/>
+  <rect x="84" y="468" width="150" height="18" rx="6" fill="none" stroke="#f5b942" stroke-width="2"/>
+  <rect x="96" y="474" width="90" height="6" rx="3" fill="#f5b942" opacity="0.8"/>
+  <rect x="252" y="468" width="190" height="18" rx="6" fill="none" stroke="#f5b942" stroke-width="2"/>
+  <rect x="264" y="474" width="130" height="6" rx="3" fill="#f5b942" opacity="0.8"/>
+  <rect x="460" y="468" width="140" height="18" rx="6" fill="none" stroke="#f5b942" stroke-width="2"/>
+  <rect x="472" y="474" width="80" height="6" rx="3" fill="#f5b942" opacity="0.8"/>
+  <rect x="618" y="468" width="258" height="18" rx="6" fill="none" stroke="#f5b942" stroke-width="2"/>
+  <rect x="630" y="474" width="198" height="6" rx="3" fill="#f5b942" opacity="0.8"/>
+  <line x1="434" y1="358" x2="434" y2="486" stroke="#f5b942" stroke-width="3"/>
+  <polygon points="422,350 446,350 434,366" fill="#f5b942"/>
+</svg>

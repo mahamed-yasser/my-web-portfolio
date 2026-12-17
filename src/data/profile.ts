@@ -146,6 +146,7 @@ export const profile: Profile = {
       description: 'Python CLI for Arabic-friendly SRT/VTT subtitle fixing, shifting, syncing, merging, splitting and cleaning.',
       longDescription: 'A tested Python command-line tool that fixes, shifts, syncs, merges, splits, cleans and converts SRT subtitles (including Arabic text and WebVTT output), with batch mode, automated tests and CI.',
       techStack: ['Python', 'CLI', 'SRT', 'WebVTT', 'Tests', 'CI'],
+      image: '/work/srt-toolkit.svg',
       githubUrl: 'https://github.com/mahamed-yasser/srt-toolkit',
       featured: true
     },
@@ -155,6 +156,7 @@ export const profile: Profile = {
       description: 'Python and FFmpeg CLI to trim, join, reframe to 9:16 and subtitle videos, including folder batch mode.',
       longDescription: 'A tested Python command-line tool built on FFmpeg for trimming and joining clips, reframing video to 9:16, adding subtitles and processing whole folders in batch mode, with automated tests and CI.',
       techStack: ['Python', 'FFmpeg', 'CLI', 'Video', 'Tests', 'CI'],
+      image: '/work/clipcutter.svg',
       githubUrl: 'https://github.com/mahamed-yasser/clipcutter',
       featured: true
     },
