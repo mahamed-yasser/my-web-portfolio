@@ -46,7 +46,9 @@ export type {
   AchievementTotals
 } from './achievements.js'
 
-export { CITY_DISTRICTS, PortfolioCity } from './city.js'
-export type { CityBoostPad, CityCheckpoint, CityDistrict, CityQuality } from './city.js'
+export { CITY_DISTRICTS, PortfolioCity, PortfolioArchipelago, NeonArchipelago, ARCHIPELAGO_DISTRICTS, DRIFT_ARENA, CRYSTAL_HUNT_SPOTS } from './city.js'
+export type { CityBoostPad, CityCheckpoint, CityDistrict, CityQuality, ArchipelagoDistrict } from './city.js'
+export { DriftArenaGame, CrystalHuntGame } from './games.js'
+export type { DriftArenaEvent, CrystalHuntEvent } from './games.js'
 export { TimeTrial, formatTrialTime } from './time-trial.js'
 export type { TrialCheckpoint, TrialEvent, TrialState } from './time-trial.js'

@@ -7,7 +7,8 @@ import { achievements, ACHIEVEMENTS } from './world/achievements.js'
 import { FuturisticHoverCar } from './world/car.js'
 import { getDefaultClearZones, SynthwaveWorld } from './world/synthwave-world.js'
 import { createCentralHub, ProjectStations } from './world/portfolio-space.js'
-import { CITY_DISTRICTS, PortfolioCity, type CityDistrict } from './world/city.js'
+import { CITY_DISTRICTS, PortfolioCity, DRIFT_ARENA, CRYSTAL_HUNT_SPOTS, type CityDistrict } from './world/city.js'
+import { DriftArenaGame, CrystalHuntGame } from './world/games.js'
 import { TimeTrial, formatTrialTime } from './world/time-trial.js'
 import { SoundEffects } from './world/sound-effects.js'
 import type { Spaceship } from './world/spaceships.js'
@@ -79,6 +80,7 @@ document.body.appendChild(renderer.domElement)
 const synthwaveWorld = new SynthwaveWorld(scene, camera, renderer, {
   quality: mobileViewport ? (constrainedDevice ? 'low' : 'medium') : 'high',
   shadows: !mobileViewport,
+  floating: true,
   keepClear: [
     ...getDefaultClearZones(),
     { x: -130, z: -110, r: 20 },
@@ -102,7 +104,9 @@ const districtZone: Record<CityDistrict['id'], string> = {
 }
 let trialStorage: Storage | null = null
 try { trialStorage = window.localStorage } catch { trialStorage = null }
-const timeTrial = new TimeTrial(city.checkpoints, { storage: trialStorage, storageKey: 'portfolio-city-time-trial-best', ringBonusSeconds: 2 })
+const timeTrial = new TimeTrial(city.checkpoints, { storage: trialStorage, storageKey: 'portfolio-archipelago-time-trial-best', ringBonusSeconds: 2 })
+const driftGame = new DriftArenaGame(DRIFT_ARENA, { storage: trialStorage, storageKey: 'portfolio-drift-arena-best' })
+const crystalGame = new CrystalHuntGame(CRYSTAL_HUNT_SPOTS, { storage: trialStorage, storageKey: 'portfolio-crystal-hunt-best', collectRadius: 5 })
 const boostPadCooldowns = new Map<number, number>()
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const soundEffects = new SoundEffects()
@@ -628,7 +632,7 @@ function buildUniverseControls() {
   const panel = document.createElement('section')
   panel.id = 'universe-controls'
   panel.setAttribute('aria-label', t('world_controls'))
-  panel.innerHTML = `<button type="button" class="uc-title" aria-expanded="true">${t('world_controls')}</button><div class="uc-row"><button type="button" data-mode="free" aria-pressed="true">${t('world_free')}</button><button type="button" data-mode="guided" aria-pressed="false">${t('world_guided')}</button><button type="button" data-mode="cinematic" aria-pressed="false">${t('world_cinematic')}</button></div><div class="uc-detail"><button type="button" data-tour-next>${t('world_next')}</button><button type="button" data-tour-exit>${t('world_exit')}</button><span id="tour-caption" aria-live="polite"></span></div><div class="uc-row"><button type="button" data-trial-toggle aria-pressed="false">${t('trial_start')}</button><span id="trial-best-label"></span></div><div class="uc-row"><label for="world-preset">${t('world_preset')}</label><select id="world-preset" aria-label="${t('world_preset')}"><option value="neon">${t('preset_neon')}</option><option value="dark">${t('preset_dark')}</option><option value="clean">${t('preset_clean')}</option><option value="sunset">${t('preset_sunset')}</option></select></div><div class="uc-style-state" id="world-preset-active" aria-live="polite"></div><div class="uc-row"><label><input id="world-sound" type="checkbox"> ${t('world_sound')}</label><input id="world-volume" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="${t('world_volume')}"></div>`
+  panel.innerHTML = `<button type="button" class="uc-title" aria-expanded="true">${t('world_controls')}</button><div class="uc-row"><button type="button" data-mode="free" aria-pressed="true">${t('world_free')}</button><button type="button" data-mode="guided" aria-pressed="false">${t('world_guided')}</button><button type="button" data-mode="cinematic" aria-pressed="false">${t('world_cinematic')}</button></div><div class="uc-detail"><button type="button" data-tour-next>${t('world_next')}</button><button type="button" data-tour-exit>${t('world_exit')}</button><span id="tour-caption" aria-live="polite"></span></div><div class="uc-row"><button type="button" data-trial-toggle aria-pressed="false">${t('trial_start')}</button><span id="trial-best-label"></span></div><div class="uc-row"><button type="button" data-drift-toggle aria-pressed="false">${t('game_drift_start')}</button><button type="button" data-crystal-toggle aria-pressed="false">${t('game_crystal_start')}</button></div><div class="uc-row"><label for="world-preset">${t('world_preset')}</label><select id="world-preset" aria-label="${t('world_preset')}"><option value="neon">${t('preset_neon')}</option><option value="dark">${t('preset_dark')}</option><option value="clean">${t('preset_clean')}</option><option value="sunset">${t('preset_sunset')}</option></select></div><div class="uc-style-state" id="world-preset-active" aria-live="polite"></div><div class="uc-row"><label><input id="world-sound" type="checkbox"> ${t('world_sound')}</label><input id="world-volume" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="${t('world_volume')}"></div>`
   const presetSelect = panel.querySelector<HTMLSelectElement>('#world-preset')
   if (presetSelect) presetSelect.value = activeWorldPreset
   updatePresetLabel()
@@ -643,6 +647,8 @@ function buildUniverseControls() {
   panel.querySelector<HTMLButtonElement>('[data-tour-next]')?.addEventListener('click', () => { tourStep++; if (tourStep >= tourSteps.length) setExperienceMode('free'); else moveTourToStep() })
   panel.querySelector<HTMLButtonElement>('[data-tour-exit]')?.addEventListener('click', () => setExperienceMode('free'))
   panel.querySelector<HTMLButtonElement>('[data-trial-toggle]')?.addEventListener('click', () => toggleTimeTrial())
+  panel.querySelector<HTMLButtonElement>('[data-drift-toggle]')?.addEventListener('click', () => toggleDriftGame())
+  panel.querySelector<HTMLButtonElement>('[data-crystal-toggle]')?.addEventListener('click', () => toggleCrystalGame())
   panel.querySelector<HTMLSelectElement>('#world-preset')?.addEventListener('change', event => { applyWorldPreset((event.currentTarget as HTMLSelectElement).value); soundEffects.play('preset') })
   panel.querySelector<HTMLInputElement>('#world-sound')?.addEventListener('change', event => { void soundEffects.setEnabled((event.currentTarget as HTMLInputElement).checked); if ((event.currentTarget as HTMLInputElement).checked) soundEffects.play('select') })
   panel.querySelector<HTMLInputElement>('#world-volume')?.addEventListener('input', event => soundEffects.setVolume(Number((event.currentTarget as HTMLInputElement).value)))
@@ -1242,6 +1248,7 @@ function toggleTimeTrial() {
     timeTrial.cancel()
     trialFinishMessage = ''
   } else {
+    stopOtherGames('trial')
     window.closeZone()
     heroDismissed = true
     document.querySelector('.hero-intro')?.setAttribute('hidden', '')
@@ -1252,6 +1259,101 @@ function toggleTimeTrial() {
   }
   lastTrialStatus = ''
   updateTrialHud()
+}
+
+let gameFinishMessage = ''
+let lastGameStatus = ''
+
+function stopOtherGames(except: 'trial' | 'drift' | 'crystal') {
+  if (except !== 'trial' && timeTrial.state === 'running') timeTrial.cancel()
+  if (except !== 'drift' && driftGame.state === 'running') { driftGame.cancel(); city.setDriftArenaActive(false) }
+  if (except !== 'crystal' && crystalGame.state === 'running') crystalGame.cancel()
+}
+
+function toggleDriftGame() {
+  if (driftGame.state === 'running') {
+    driftGame.cancel()
+    city.setDriftArenaActive(false)
+    gameFinishMessage = ''
+  } else {
+    stopOtherGames('drift')
+    window.closeZone()
+    heroDismissed = true
+    document.querySelector('.hero-intro')?.setAttribute('hidden', '')
+    // Drop the car at the arena edge, facing across it.
+    car.reset()
+    car.position.set(DRIFT_ARENA.x - DRIFT_ARENA.radius + 2.5, car.position.y, DRIFT_ARENA.z)
+    car.velocity = 0
+    snapCameraToCar()
+    gameFinishMessage = t('game_drift_hint')
+    driftGame.start(performance.now())
+    city.setDriftArenaActive(true)
+    soundEffects.play('select')
+  }
+  lastGameStatus = ''
+  updateGameHud()
+  updateTrialHud()
+}
+
+function toggleCrystalGame() {
+  if (crystalGame.state === 'running') {
+    crystalGame.cancel()
+    gameFinishMessage = ''
+  } else {
+    stopOtherGames('crystal')
+    window.closeZone()
+    heroDismissed = true
+    document.querySelector('.hero-intro')?.setAttribute('hidden', '')
+    CRYSTAL_HUNT_SPOTS.forEach((_, index) => city.setCrystalCollected(index, false))
+    gameFinishMessage = t('game_crystal_hint')
+    crystalGame.start(performance.now())
+    soundEffects.play('select')
+  }
+  lastGameStatus = ''
+  updateGameHud()
+  updateTrialHud()
+}
+
+function updateGameHud() {
+  const hud = document.getElementById('game-hud')
+  const status = document.getElementById('game-status')
+  const best = document.getElementById('game-best')
+  const driftToggle = document.querySelector<HTMLButtonElement>('[data-drift-toggle]')
+  const crystalToggle = document.querySelector<HTMLButtonElement>('[data-crystal-toggle]')
+  if (driftToggle) {
+    const running = driftGame.state === 'running'
+    driftToggle.textContent = running ? t('game_drift_stop') : t('game_drift_start')
+    driftToggle.setAttribute('aria-pressed', String(running))
+  }
+  if (crystalToggle) {
+    const running = crystalGame.state === 'running'
+    crystalToggle.textContent = running ? t('game_crystal_stop') : t('game_crystal_start')
+    crystalToggle.setAttribute('aria-pressed', String(running))
+  }
+  if (!hud || !status) return
+  const now = performance.now()
+  let text = ''
+  let bestText = ''
+  if (driftGame.state === 'running') {
+    text = t('game_drift_status')
+      .replace('{score}', String(driftGame.score))
+      .replace('{combo}', String(driftGame.combo))
+      .replace('{time}', String(Math.ceil(driftGame.timeLeft(now))))
+    if (driftGame.bestScore !== null) bestText = t('game_drift_best').replace('{score}', String(driftGame.bestScore))
+  } else if (crystalGame.state === 'running') {
+    const nearest = crystalGame.nearest(car.position)
+    text = t('game_crystal_status')
+      .replace('{collected}', String(crystalGame.collected))
+      .replace('{total}', String(crystalGame.total))
+      .replace('{time}', String(Math.ceil(crystalGame.timeLeft(now))))
+      .replace('{distance}', String(Math.round(nearest?.distance ?? 0)))
+    if (crystalGame.best) bestText = t('game_crystal_best').replace('{count}', String(crystalGame.best.collected))
+  } else if (gameFinishMessage) {
+    text = gameFinishMessage
+  }
+  hud.hidden = !text
+  if (best && best.textContent !== bestText) best.textContent = bestText
+  if (text && text !== lastGameStatus) { status.textContent = text; lastGameStatus = text }
 }
 
 function handleTrialEvents(events: ReturnType<TimeTrial['update']>) {
@@ -1306,6 +1408,29 @@ function updateTrialHud() {
 
 function updateCityGameplay(nowMs: number) {
   if (timeTrial.state === 'running') handleTrialEvents(timeTrial.update(car.position, nowMs))
+  if (driftGame.state === 'running') {
+    for (const event of driftGame.update(nowMs, car.position, car.speedKmh, car.isDrifting, Math.abs(car.steeringInput))) {
+      if (event.type === 'combo-up') soundEffects.play('discover')
+      else if (event.type === 'finished') {
+        city.setDriftArenaActive(false)
+        gameFinishMessage = `${t('game_drift_finish').replace('{score}', String(event.score))}${event.isRecord ? ` · ${t('game_record')}` : ''}`
+        soundEffects.play('open')
+      }
+    }
+  }
+  if (crystalGame.state === 'running') {
+    for (const event of crystalGame.update(nowMs, car.position)) {
+      if (event.type === 'collected') {
+        city.setCrystalCollected(event.index, true)
+        soundEffects.play('discover')
+      } else if (event.type === 'won' || event.type === 'lost') {
+        gameFinishMessage = event.type === 'won'
+          ? `${t('game_crystal_win')}${event.isRecord ? ` · ${t('game_record')}` : ''}`
+          : `${t('game_crystal_finish').replace('{collected}', String(event.collected)).replace('{total}', String(event.total))}${event.isRecord ? ` · ${t('game_record')}` : ''}`
+        soundEffects.play('open')
+      }
+    }
+  }
   city.boostPads.forEach((pad, index) => {
     const readyAt = boostPadCooldowns.get(index) ?? 0
     if (nowMs < readyAt) return
@@ -1340,7 +1465,7 @@ function updateDistrictCard() {
   const nearest = CITY_DISTRICTS
     .map(district => ({ district, distance: Math.hypot(district.x - car.position.x, district.z - car.position.z) }))
     .sort((a, b) => a.distance - b.distance)[0]
-  const show = nearest && nearest.distance < 46 && !pinnedZone && timeTrial.state !== 'running'
+  const show = nearest && nearest.distance < 46 && !pinnedZone && timeTrial.state !== 'running' && driftGame.state !== 'running' && crystalGame.state !== 'running'
   if (!show) { card.hidden = true; activeDistrictId = null; return }
   if (activeDistrictId !== nearest.district.id) {
     activeDistrictId = nearest.district.id
@@ -1374,7 +1499,12 @@ function updateDriveHud() {
   const next = remaining[0]
   const trialNext = timeTrial.state === 'running' ? city.checkpoints[timeTrial.checkpointIndex] : undefined
   const trialDistrict = trialNext ? CITY_DISTRICTS.find(item => item.id === trialNext.districtId) : undefined
-  const objectiveText = trialNext && trialDistrict
+  const crystalNext = crystalGame.state === 'running' ? crystalGame.nearest(car.position) : null
+  const objectiveText = crystalNext
+    ? t('game_crystal_status').replace('{collected}', String(crystalGame.collected)).replace('{total}', String(crystalGame.total)).replace('{time}', String(Math.ceil(crystalGame.timeLeft(performance.now())))).replace('{distance}', String(Math.round(crystalNext.distance)))
+    : driftGame.state === 'running'
+    ? t('game_drift_status').replace('{score}', String(driftGame.score)).replace('{combo}', String(driftGame.combo)).replace('{time}', String(Math.ceil(driftGame.timeLeft(performance.now()))))
+    : trialNext && trialDistrict
     ? t('trial_next').replace('{current}', String(timeTrial.checkpointIndex + 1)).replace('{total}', String(timeTrial.totalCheckpoints)).replace('{name}', t(trialDistrict.labelKey as any)).replace('{distance}', String(Math.round(timeTrial.distanceToNext(car.position) ?? 0)))
     : next
     ? t('drive_next').replace('{name}', t(zoneLabelKeys[next.zone.name as keyof typeof zoneLabelKeys])).replace('{distance}', String(Math.round(next.distance)))
@@ -1385,7 +1515,7 @@ function updateDriveHud() {
     : `${Math.min(visited.size, zones.length)}/${zones.length}`
   if (progressText !== lastProgressText && driveProgress) { driveProgress.textContent = progressText; lastProgressText = progressText }
   if (driveArrow) {
-    const arrowTarget = trialNext ?? (next ? { x: next.zone.pos.x, z: next.zone.pos.z } : undefined)
+    const arrowTarget = crystalNext ?? (driftGame.state === 'running' ? DRIFT_ARENA : trialNext ?? (next ? { x: next.zone.pos.x, z: next.zone.pos.z } : undefined))
     if (arrowTarget) {
       const bearing = Math.atan2(arrowTarget.x - car.position.x, arrowTarget.z - car.position.z)
       const relative = Math.atan2(Math.sin(bearing - car.angle), Math.cos(bearing - car.angle))
@@ -1437,6 +1567,23 @@ function drawMinimap() {
       mmCtx.arc((cp.x - car.position.x) * scale + cx, (cp.z - car.position.z) * scale + cy, 9, 0, Math.PI * 2)
       mmCtx.stroke()
     }
+  }
+  // Drift arena + crystal hunt markers
+  mmCtx.strokeStyle = driftGame.state === 'running' ? '#fbbf24' : 'rgba(251,191,36,.45)'
+  mmCtx.lineWidth = 2
+  mmCtx.beginPath()
+  mmCtx.arc((DRIFT_ARENA.x - car.position.x) * scale + cx, (DRIFT_ARENA.z - car.position.z) * scale + cy, DRIFT_ARENA.radius * scale, 0, Math.PI * 2)
+  mmCtx.stroke()
+  if (crystalGame.state === 'running') {
+    crystalGame.crystals.forEach(crystal => {
+      if (crystal.collected) return
+      mmCtx.fillStyle = '#67e8f9'
+      const px = (crystal.x - car.position.x) * scale + cx
+      const py = (crystal.z - car.position.z) * scale + cy
+      mmCtx.beginPath()
+      mmCtx.moveTo(px, py - 5); mmCtx.lineTo(px + 4, py); mmCtx.lineTo(px, py + 5); mmCtx.lineTo(px - 4, py)
+      mmCtx.closePath(); mmCtx.fill()
+    })
   }
   zones.forEach(zone => {
     const dx = (zone.pos.x - car.position.x) * scale + cx
@@ -1593,6 +1740,7 @@ function animate() {
     updateDistrictCard()
   }
   updateTrialHud()
+  updateGameHud()
   // Animate zones floating
   if (!reducedMotion.matches) {
     zones.forEach((z, i) => { z.group.position.y = Math.sin(time * 1.5 + i) * 0.25 })
@@ -1681,9 +1829,11 @@ document.getElementById('hero-projects')?.addEventListener('click', () => reveal
 document.getElementById('world-interaction')?.addEventListener('click', activateInteraction)
 window.addEventListener('keydown', event => {
   const phaseThreeOpen = document.querySelector('#assistant-panel:not([hidden]), #terminal-panel:not([hidden]), #recruiter-panel:not([hidden]), #project-detail-panel:not([hidden]), #project-gallery-viewer:not([hidden])') !== null
-  if (event.code === 'KeyT' && !isEditableTarget(event.target) && !phaseThreeOpen && !document.getElementById('classic-view')?.classList.contains('active')) {
+  if ((event.code === 'KeyT' || event.code === 'KeyG' || event.code === 'KeyH') && !isEditableTarget(event.target) && !phaseThreeOpen && !document.getElementById('classic-view')?.classList.contains('active')) {
     event.preventDefault()
-    toggleTimeTrial()
+    if (event.code === 'KeyT') toggleTimeTrial()
+    else if (event.code === 'KeyG') toggleDriftGame()
+    else toggleCrystalGame()
     return
   }
   if (event.code !== 'KeyE' || isEditableTarget(event.target) || phaseThreeOpen || document.getElementById('classic-view')?.classList.contains('active')) return

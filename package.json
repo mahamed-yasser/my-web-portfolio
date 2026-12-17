@@ -6,13 +6,14 @@
   "scripts": {
     "dev": "vite",
     "validate": "node scripts/validate.mjs",
-    "check": "node scripts/validate.mjs && node scripts/test-time-trial.mjs && tsc --noEmit",
+    "check": "node scripts/validate.mjs && node scripts/test-time-trial.mjs && node scripts/test-games.mjs && tsc --noEmit",
     "build": "tsc && vite build && node scripts/generate-localized-pages.mjs",
     "preview": "vite preview",
     "fetch-data": "node scripts/fetch-github.mjs",
     "deploy": "wrangler pages deploy dist",
     "prebuild": "node scripts/generate-ai-discovery.mjs",
-    "test:trial": "node scripts/test-time-trial.mjs"
+    "test:trial": "node scripts/test-time-trial.mjs",
+    "test:games": "node scripts/test-games.mjs"
   },
   "dependencies": {
     "three": "^0.170.0"

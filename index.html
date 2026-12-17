@@ -395,6 +395,9 @@
     .trial-hud { position: absolute; left: 50%; bottom: calc(max(78px, env(safe-area-inset-bottom) + 78px) + 52px); transform: translateX(-50%); z-index: 24; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 7px 14px; border: 1px solid rgba(240,165,11,.55); border-radius: 999px; color: #fef3c7; background: rgba(30,20,4,.85); box-shadow: 0 10px 30px rgba(2,6,23,.45); backdrop-filter: blur(10px); font: 700 .82rem/1.25 system-ui, sans-serif; pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .trial-hud[hidden] { display: none; }
     .trial-hud .trial-best { color: #fcd34d; font-weight: 600; }
+    .game-hud { bottom: calc(max(78px, env(safe-area-inset-bottom) + 78px) + 104px); border-color: rgba(103,232,249,.6); color: #cffafe; background: rgba(4,26,34,.88); }
+    .game-hud .trial-best { color: #67e8f9; }
+    @media (max-width: 760px) { .game-hud { bottom: calc(186px + env(safe-area-inset-bottom)); } }
     .district-card { position: absolute; z-index: 23; top: calc(84px + env(safe-area-inset-top)); inset-inline-start: max(14px, env(safe-area-inset-left)); width: min(300px, calc(100vw - 28px)); padding: 12px 14px; border: 1px solid rgba(103,232,249,.4); border-radius: 14px; color: #e2e8f0; background: rgba(7,17,31,.86); box-shadow: 0 12px 36px rgba(2,6,23,.5); backdrop-filter: blur(12px); font: 500 .85rem/1.45 system-ui, sans-serif; }
     .district-card[hidden] { display: none; }
     .district-card h3 { margin: 0 0 4px; color: #a5f3fc; font-size: 1rem; }
@@ -772,13 +775,14 @@
 
     <div class="drive-hud" id="drive-hud" data-state="cruise" aria-hidden="true"><span class="drive-arrow" id="drive-arrow">↑</span><span class="drive-objective" id="drive-objective"></span><span class="drive-meta" id="drive-progress"></span><span class="drive-speed" id="drive-speed">0 km/h</span></div>
     <div class="trial-hud" id="trial-hud" hidden aria-live="polite"><span id="trial-status"></span><span class="trial-best" id="trial-best"></span></div>
+    <div class="trial-hud game-hud" id="game-hud" hidden aria-live="polite"><span id="game-status"></span><span class="trial-best" id="game-best"></span></div>
     <aside class="district-card" id="district-card" hidden aria-live="polite"><h3 id="district-card-title"></h3><p id="district-card-desc"></p><button type="button" id="district-card-action"></button></aside>
     <!-- Controls -->
     <div class="controls-hint">
       <div data-i18n="controls_drive">WASD / Arrows — Drive</div>
       <div data-i18n="controls_actions">Space — Handbrake / Drift | Shift — Boost</div>
       <div data-i18n="controls_reset">R — Reset</div>
-      <div data-i18n="controls_trial">T — Time Trial | E — Interact</div>
+      <div data-i18n="controls_trial">T — Time Trial | G — Drift Arena | H — Crystal Hunt | E — Interact</div>
     </div>
 
     <!-- Skip -->
