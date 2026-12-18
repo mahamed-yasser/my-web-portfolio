@@ -293,6 +293,7 @@
   "st_demo": "Demo",
   "st_concept": "Concept demo",
   "work_repo": "View on GitHub",
+  "work_demo": "Live demo",
   "w1_t": "E-Sentry Academy",
   "w1_d": "Arabic learning platform demo/prototype: student dashboard, courses, lessons, interactive exams and a Q&A forum, with an optional local Node.js/SQLite server prototype. Not a production service.",
   "w2_t": "Cairo Artisan Bakery",

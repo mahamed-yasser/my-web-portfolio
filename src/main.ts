@@ -1058,16 +1058,8 @@ function populateEducationPanel() {
 function populateContactPanel() {
   const container = document.getElementById('contact-content')
   if (!container) return
-  const githubUrl = safeExternalUrl(profile.githubUrl)
 
   container.innerHTML = `
-    <div class="contact-item">
-      <span class="icon">💻</span>
-      <div>
-        <strong>${t('contact_github')}</strong>
-        ${githubUrl ? `<a href="${escapeAttribute(githubUrl)}" target="_blank" rel="noopener noreferrer">${escapeAttribute(githubUrl)}</a>` : ''}
-      </div>
-    </div>
     ${contactMethodsMarkup()}
     <div class="contact-form">
       <h3>${t('contact_send_message')}</h3>
@@ -1089,8 +1081,8 @@ function contactMethodsMarkup() {
     <a class="contact-whatsapp contact-method" href="${escapeAttribute(profile.whatsappUrl)}" target="_blank" rel="noopener noreferrer"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11.8 11.8 0 0 0 2 17.8L.5 23.5l5.9-1.5a11.8 11.8 0 0 0 14.1-18.5ZM12 21a9 9 0 0 1-4.6-1.3l-.3-.2-3.5.9.9-3.4-.2-.4A9 9 0 1 1 12 21Zm5-6.7c-.3-.2-1.7-.9-2-.9-.2-.1-.4-.2-.6.2l-.9 1c-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.2-1.4-.8-.7-1.4-1.6-1.5-1.9-.2-.3 0-.4.1-.6l.4-.4.3-.5c.1-.2 0-.4 0-.5l-.9-2c-.2-.5-.5-.5-.7-.5H7.8c-.2 0-.5.1-.8.4s-1 1-1 2.3 1 2.7 1.1 2.9c.2.2 2 3.1 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.1-1.4 0-.1-.2-.2-.5-.4Z"/></svg><span>${t('contact_whatsapp')}<small dir="ltr">${escapeAttribute(profile.whatsappNumber)}</small></span></a>
     <a class="contact-telegram contact-method" href="${escapeAttribute(profile.telegramUrl)}" target="_blank" rel="noopener noreferrer"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.8 3.2-3.3 17c-.2 1.2-.9 1.5-1.9.9l-5.3-3.9-2.6 2.5c-.3.3-.5.5-1 .5l.4-5.4 9.8-8.9c.4-.4-.1-.6-.6-.2L5.4 13.2.2 11.6c-1.1-.4-1.1-1.1.2-1.6L20.5 2c.9-.3 1.7.2 1.3 1.2Z"/></svg><span>${t('contact_telegram')}<small dir="ltr">${escapeAttribute(profile.telegramUsername)}</small></span></a>
     <a class="contact-email contact-method" href="mailto:${escapeAttribute(profile.email)}"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm9 8L3 7v10h18V7l-9 6Zm0-2.4L20.2 7H3.8l8.2 3.6Z"/></svg><span>${t('contact_email')}<small dir="ltr">${escapeAttribute(profile.email)}</small></span></a>
-    <a class="contact-linkedin contact-method" href="${escapeAttribute(profile.linkedinUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${t('contact_linkedin')}"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.35V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.264 2.37 4.264 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 .001-4.125 2.062 2.062 0 0 1-.001 4.125zM3.555 9h3.564v11.452H3.555z"/></svg><span>${t('contact_linkedin')}<small dir="ltr">linkedin.com/in/mahamed-yasser-00b43a392</small></span></a>
-    <a class="contact-github contact-method" href="https://github.com/mahamed-yasser" target="_blank" rel="noopener noreferrer"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.08c-3.1.68-3.76-1.32-3.76-1.32-.5-1.3-1.24-1.65-1.24-1.65-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.16 1.71 1.16 1 1.71 2.62 1.22 3.26.93.1-.72.39-1.22.71-1.5-2.47-.28-5.07-1.24-5.07-5.51 0-1.22.44-2.21 1.16-2.99-.12-.28-.5-1.42.11-2.96 0 0 .95-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.11-1.43 3.05-1.14 3.05-1.14.61 1.54.23 2.68.11 2.96.72.78 1.16 1.77 1.16 2.99 0 4.28-2.61 5.22-5.09 5.5.4.35.76 1.03.76 2.08V22c0 .29.2.63.77.53A11.1 11.1 0 0 0 12 .9Z"/></svg><span>GitHub<small dir="ltr">github.com/mahamed-yasser</small></span></a>
+    <a class="contact-linkedin contact-method" href="${escapeAttribute(profile.linkedinUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${t('contact_linkedin')}"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.35V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.264 2.37 4.264 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 .001-4.125 2.062 2.062 0 0 1-.001 4.125zM3.555 9h3.564v11.452H3.555z"/></svg><span>${t('contact_linkedin')}<small dir="ltr">${escapeAttribute(profile.linkedinUrl.replace(/^https?:\/\/(www\.)?/, ''))}</small></span></a>
+    <a class="contact-github contact-method" href="${escapeAttribute(profile.githubUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${t('contact_github')}"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.08c-3.1.68-3.76-1.32-3.76-1.32-.5-1.3-1.24-1.65-1.24-1.65-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.16 1.71 1.16 1 1.71 2.62 1.22 3.26.93.1-.72.39-1.22.71-1.5-2.47-.28-5.07-1.24-5.07-5.51 0-1.22.44-2.21 1.16-2.99-.12-.28-.5-1.42.11-2.96 0 0 .95-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.11-1.43 3.05-1.14 3.05-1.14.61 1.54.23 2.68.11 2.96.72.78 1.16 1.77 1.16 2.99 0 4.28-2.61 5.22-5.09 5.5.4.35.76 1.03.76 2.08V22c0 .29.2.63.77.53A11.1 11.1 0 0 0 12 .9Z"/></svg><span>${t('contact_github')}<small dir="ltr">${escapeAttribute(profile.githubUrl.replace(/^https?:\/\//, ''))}</small></span></a>
   </div>`
 }
 
