@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="Expense Tracker with spending donut chart and category budgets">
+  <title>Expense Tracker — Log spending, budgets per category, export CSV</title>
+  <desc>Monthly spending donut beside per-category budget progress bars.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1a33"/><stop offset="1" stop-color="#050e1f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#7dd3fc" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="540" fill="url(#bg)"/>
+  <rect width="960" height="540" fill="url(#grid)"/>
+  <circle cx="880" cy="30" r="300" fill="url(#glow)"/>
+  <circle cx="50" cy="545" r="240" fill="url(#glow)" opacity="0.55"/>
+  <rect x="48" y="32" width="7" height="50" rx="3.5" fill="#f0a50b"/>
+  <text x="72" y="74" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="46" font-weight="800" fill="#f1f5f9" text-anchor="start">Expense Tracker</text>
+  <text x="74" y="108" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="21" font-weight="500" fill="#9db8d6" text-anchor="start">Log spending, budgets per category, export CSV</text>
+  <rect x="826" y="38" width="86" height="38" rx="19" fill="#0e2a47" stroke="#a78bfa" stroke-width="1.5"/><text x="869.0" y="63" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="17" font-weight="800" fill="#a78bfa" text-anchor="middle" letter-spacing="2">TOOL</text>
+  <rect x="48" y="128" width="864" height="364" rx="18" fill="#0c1e36" stroke="#21456e" stroke-width="1.5"/>
+  <circle cx="78" cy="150" r="7" fill="#e94560"/><circle cx="104" cy="150" r="7" fill="#fbbf24"/><circle cx="130" cy="150" r="7" fill="#34d399"/>
+  <rect x="156" y="134" width="430" height="32" rx="16" fill="#0a1c33" stroke="#1b3a5c" stroke-width="1"/>
+  <text x="176" y="156" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="18" font-weight="500" fill="#64748b" text-anchor="start">expense-tracker — in your browser</text>
+  <line x1="48" y1="172" x2="912" y2="172" stroke="#1b3a5c" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="72" y="192" width="380" height="280" rx="14" fill="#10263f" stroke="#21456e" stroke-width="1"/><circle cx="262" cy="322" r="84" fill="none" stroke="#1b3a5c" stroke-width="34"/><circle cx="262" cy="322" r="84" fill="none" stroke="#22d3ee" stroke-width="34" stroke-dasharray="232 528" stroke-dashoffset="0" transform="rotate(-90 262 322)"/><circle cx="262" cy="322" r="84" fill="none" stroke="#f0a50b" stroke-width="34" stroke-dasharray="126 528" stroke-dashoffset="-238" transform="rotate(-90 262 322)"/><circle cx="262" cy="322" r="84" fill="none" stroke="#a78bfa" stroke-width="34" stroke-dasharray="89 528" stroke-dashoffset="-370" transform="rotate(-90 262 322)"/><circle cx="262" cy="322" r="84" fill="none" stroke="#34d399" stroke-width="34" stroke-dasharray="57 528" stroke-dashoffset="-465" transform="rotate(-90 262 322)"/><text x="262" y="318" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="27" font-weight="800" fill="#f1f5f9" text-anchor="middle">EGP 6,420</text><text x="262" y="348" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="18" font-weight="600" fill="#9db8d6" text-anchor="middle">this month</text><rect x="476" y="192" width="412" height="280" rx="14" fill="#10263f" stroke="#21456e" stroke-width="1"/><text x="500" y="232" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="24" font-weight="800" fill="#f1f5f9" text-anchor="start">Budget by category</text><text x="500" y="272" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="20" font-weight="700" fill="#f1f5f9" text-anchor="start">Food</text><text x="864" y="272" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="18" font-weight="600" fill="#9db8d6" text-anchor="end">2,890 / 3,500</text><rect x="500" y="282" width="364" height="11" rx="5.5" fill="#1b3a5c"/><rect x="500" y="282" width="298.47999999999996" height="11" rx="5.5" fill="#22d3ee"/><text x="500" y="324" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="20" font-weight="700" fill="#f1f5f9" text-anchor="start">Transport</text><text x="864" y="324" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="18" font-weight="600" fill="#9db8d6" text-anchor="end">1,100 / 2,000</text><rect x="500" y="334" width="364" height="11" rx="5.5" fill="#1b3a5c"/><rect x="500" y="334" width="200.20000000000002" height="11" rx="5.5" fill="#f0a50b"/><text x="500" y="376" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="20" font-weight="700" fill="#f1f5f9" text-anchor="start">Bills</text><text x="864" y="376" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="18" font-weight="600" fill="#9db8d6" text-anchor="end">1,430 / 1,500</text><rect x="500" y="386" width="364" height="11" rx="5.5" fill="#1b3a5c"/><rect x="500" y="386" width="345.8" height="11" rx="5.5" fill="#e94560"/><text x="500" y="428" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="20" font-weight="700" fill="#f1f5f9" text-anchor="start">Fun</text><text x="864" y="428" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="18" font-weight="600" fill="#9db8d6" text-anchor="end">700 / 2,000</text><rect x="500" y="438" width="364" height="11" rx="5.5" fill="#1b3a5c"/><rect x="500" y="438" width="127.39999999999999" height="11" rx="5.5" fill="#a78bfa"/>
+</svg>

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { ClearZone, Collider } from './types.js'
-import { RAMP_LAYOUT, WORLD } from './constants.js'
+import { WORLD } from './constants.js'
 import { clamp, createGlowSprite, disposeObject, hashString, mulberry32 } from './utils.js'
 
 // ─────────────────────────────────────────────────────────────
@@ -21,13 +21,17 @@ export interface WorldOptions {
   shadows?: boolean
   camera?: THREE.PerspectiveCamera
   renderer?: THREE.WebGLRenderer
-  /** Areas that procedural props (rocks) must avoid. Defaults to spawn + ramps. */
+  /** Areas that procedural props (rocks) must avoid. Defaults to the spawn. */
   keepClear?: readonly ClearZone[]
+  /** Floating-archipelago mode: no solid ground/grid/sun disc/rocks, so island
+   *  undersides, light waterfalls and the cloud sea below stay visible.
+   *  Sky, lighting, stars, nebulae, planets and particles remain. */
+  floating?: boolean
 }
 
-/** Spawn point + every ramp – nothing procedural should block these. */
+/** Spawn point – nothing procedural should block it. */
 export function getDefaultClearZones(): ClearZone[] {
-  return [{ x: 0, z: 0, r: 20 }, ...RAMP_LAYOUT.map(r => ({ x: r.x, z: r.z, r: 14 }))]
+  return [{ x: 0, z: 0, r: 20 }]
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -199,6 +203,7 @@ export class SynthwaveWorld {
   private readonly rng: () => number
   private readonly keepClear: readonly ClearZone[]
   private readonly shadows: boolean
+  private readonly floating: boolean
   private readonly sky = new THREE.Group()
   private readonly shadowOffset = new THREE.Vector3()
 
@@ -239,6 +244,7 @@ export class SynthwaveWorld {
     this.rng = mulberry32(options.seed ?? 1337)
     this.keepClear = options.keepClear ?? getDefaultClearZones()
     this.shadows = options.shadows ?? this.theme.shadows
+    this.floating = options.floating ?? false
 
     // The sky dome is ~900 units wide – the default far plane (usually 1000) is too tight.
     if (camera && camera.far < WORLD.CAMERA_FAR) {
@@ -269,14 +275,18 @@ export class SynthwaveWorld {
     this.setupLighting()
     this.createStarfield()
     this.createNebulae()
-    this.createGround()
-    this.createGrid()
+    if (!this.floating) {
+      this.createGround()
+      this.createGrid()
+    }
     this.createParticles()
     this.createDust()
     this.createHorizonGlow()
     this.createPlanets()
-    this.createSun()
-    this.createRocks()
+    if (!this.floating) {
+      this.createSun()
+      this.createRocks()
+    }
 
     this.group.add(this.sky)
     this.scene.add(this.group)

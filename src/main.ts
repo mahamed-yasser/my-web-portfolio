@@ -7,10 +7,12 @@ import { achievements, ACHIEVEMENTS } from './world/achievements.js'
 import { FuturisticHoverCar } from './world/car.js'
 import { getDefaultClearZones, SynthwaveWorld } from './world/synthwave-world.js'
 import { createCentralHub, ProjectStations } from './world/portfolio-space.js'
+import { CITY_DISTRICTS, PortfolioCity, DRIFT_ARENA, CRYSTAL_HUNT_SPOTS, type CityDistrict } from './world/city.js'
+import { DriftArenaGame, CrystalHuntGame } from './world/games.js'
+import { TimeTrial, formatTrialTime } from './world/time-trial.js'
 import { SoundEffects } from './world/sound-effects.js'
 import type { Spaceship } from './world/spaceships.js'
 import type { MiniGameField, NeonRing } from './world/minigames.js'
-import type { RampSurface } from './world/types.js'
 import type { SectionName } from './ui/phase-three.js'
 
 declare global {
@@ -77,6 +79,7 @@ document.body.appendChild(renderer.domElement)
 const synthwaveWorld = new SynthwaveWorld(scene, camera, renderer, {
   quality: mobileViewport ? (constrainedDevice ? 'low' : 'medium') : 'high',
   shadows: !mobileViewport,
+  floating: true,
   keepClear: [
     ...getDefaultClearZones(),
     { x: -130, z: -110, r: 20 },
@@ -90,6 +93,20 @@ synthwaveWorld.init()
 const centralHub = createCentralHub(scene)
 const projectTitle = (index: number) => t(`project_title_${index}` as any)
 const projectStations = new ProjectStations(scene, profile.projects, projectTitle)
+const cityLabel = (key: string) => t(key as any)
+const city = new PortfolioCity(scene, {
+  quality: mobileViewport ? (constrainedDevice ? 'low' : 'medium') : 'high',
+  labelFor: cityLabel
+})
+const districtZone: Record<CityDistrict['id'], string> = {
+  automation: 'about', projects: 'projects', skills: 'skills', video: 'experience', contact: 'contact'
+}
+let trialStorage: Storage | null = null
+try { trialStorage = window.localStorage } catch { trialStorage = null }
+const timeTrial = new TimeTrial(city.checkpoints, { storage: trialStorage, storageKey: 'portfolio-archipelago-time-trial-best', ringBonusSeconds: 2 })
+const driftGame = new DriftArenaGame(DRIFT_ARENA, { storage: trialStorage, storageKey: 'portfolio-drift-arena-best' })
+const crystalGame = new CrystalHuntGame(CRYSTAL_HUNT_SPOTS, { storage: trialStorage, storageKey: 'portfolio-crystal-hunt-best', collectRadius: 5 })
+const boostPadCooldowns = new Map<number, number>()
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 const soundEffects = new SoundEffects()
 const displayedSkillGroups = (): Array<[string, string[]]> => [
@@ -104,7 +121,9 @@ const displayedSkillGroups = (): Array<[string, string[]]> => [
 const car = new FuturisticHoverCar({ dynamicLights: !mobileViewport })
 scene.add(car.group)
 car.onJump = () => achievements.recordJump()
-car.onBoost = () => achievements.recordBoost()
+car.setReducedMotion(reducedMotion.matches)
+reducedMotion.addEventListener?.('change', () => car.setReducedMotion(reducedMotion.matches))
+car.onBoost = () => { achievements.recordBoost(); soundEffects.play('boost') }
 achievements.configure({ zones: 5 })
 
 // ─── Zone System ──────────────────────────────────────────────
@@ -141,12 +160,12 @@ function makeZoneLabel(name: keyof typeof zoneLabelKeys, color: number) {
 // All five zone markers share identical mesh geometry and neutral materials.
 // Reuse them rather than allocating duplicates during world startup.
 const zoneMarkerResources = {
-  baseGeometry: new THREE.CylinderGeometry(2.8, 3.2, 0.7, 8),
+  baseGeometry: new THREE.CylinderGeometry(2.0, 2.3, 0.55, 8),
   baseMaterial: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.85 }),
-  ringGeometry: new THREE.TorusGeometry(3.2, 0.12, 12, 32),
-  pillarGeometry: new THREE.CylinderGeometry(0.28, 0.28, 4.5, 8),
+  ringGeometry: new THREE.TorusGeometry(2.4, 0.09, 12, 32),
+  pillarGeometry: new THREE.CylinderGeometry(0.18, 0.18, 3.4, 8),
   pillarMaterial: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.32, metalness: 0.68 }),
-  signGeometry: new THREE.BoxGeometry(4.5, 2.2, 0.35)
+  signGeometry: new THREE.BoxGeometry(3.4, 1.7, 0.28)
 }
 
 function createZoneMarker(x: number, z: number, color: number, name: keyof typeof zoneLabelKeys, radius = 18): THREE.Group {
@@ -154,7 +173,7 @@ function createZoneMarker(x: number, z: number, color: number, name: keyof typeo
 
   // Base platform
   const base = new THREE.Mesh(zoneMarkerResources.baseGeometry, zoneMarkerResources.baseMaterial)
-  base.position.y = 0.35
+  base.position.y = 0.28
   base.castShadow = true
   base.receiveShadow = true
   group.add(base)
@@ -163,7 +182,7 @@ function createZoneMarker(x: number, z: number, color: number, name: keyof typeo
   const ringMat = new THREE.MeshStandardMaterial({
     color: color,
     emissive: color,
-    emissiveIntensity: 4
+    emissiveIntensity: 2.2
   })
   const ring = new THREE.Mesh(zoneMarkerResources.ringGeometry, ringMat)
   ring.rotation.x = Math.PI / 2
@@ -172,7 +191,7 @@ function createZoneMarker(x: number, z: number, color: number, name: keyof typeo
 
   // Pillar
   const pillar = new THREE.Mesh(zoneMarkerResources.pillarGeometry, zoneMarkerResources.pillarMaterial)
-  pillar.position.y = 2.6
+  pillar.position.y = 2.0
   pillar.castShadow = true
   group.add(pillar)
 
@@ -186,13 +205,13 @@ function createZoneMarker(x: number, z: number, color: number, name: keyof typeo
     map: label.texture
   })
   const sign = new THREE.Mesh(zoneMarkerResources.signGeometry, signMat)
-  sign.position.y = 5.2
+  sign.position.y = 4.4
   sign.castShadow = true
   group.add(sign)
 
   // Point light
-  const pointLight = new THREE.PointLight(color, 1.1, 15)
-  pointLight.position.y = 5.2
+  const pointLight = new THREE.PointLight(color, 0.7, 12)
+  pointLight.position.y = 4.4
   group.add(pointLight)
 
   group.position.set(x, 0, z)
@@ -336,7 +355,6 @@ function initializeClassicScrollPolish() {
 // These secondary world systems are loaded after the first interactive frame.
 // The driving scene, project stations, and zone controls remain available first.
 let ships: Spaceship[] = []
-let ramps: RampSurface[] = []
 let rings: NeonRing[] = []
 let ringsField: MiniGameField | undefined
 const yieldToNextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
@@ -352,7 +370,6 @@ async function initializeSecondaryWorldSystems() {
 
     const miniGameModule = await import('./world/minigames.js')
     const miniGames = miniGameModule.createMiniGameElements(scene)
-    ramps = miniGames.ramps
     rings = miniGames.rings
     ringsField = miniGames.field
   } catch (error) {
@@ -490,18 +507,27 @@ document.addEventListener('phase3:modal-open', () => {
   resetDrivePointer()
   releaseBoost()
 })
-document.getElementById('touch-reset')?.addEventListener('click', () => car.reset())
+document.getElementById('touch-reset')?.addEventListener('click', () => resetCarAndCamera())
+
+// Rescale past the deadzone (no 0→0.08 jump) and soften small drags.
+const touchAxis = (value: number): number | undefined => {
+  const magnitude = Math.abs(value)
+  if (!driveInput.active || magnitude <= 0.08) return undefined
+  return Math.sign(value) * Math.pow((magnitude - 0.08) / 0.92, 1.15)
+}
 
 function getControls() {
+  const touchThrottle = touchAxis(driveInput.y)
+  const touchSteering = touchAxis(driveInput.x)
   return {
-    throttle: driveInput.active && Math.abs(driveInput.y) > 0.08 ? -driveInput.y : undefined,
-    steering: driveInput.active && Math.abs(driveInput.x) > 0.08 ? -driveInput.x : undefined,
+    throttle: touchThrottle === undefined ? undefined : -touchThrottle,
+    steering: touchSteering === undefined ? undefined : -touchSteering,
     forward: keys['KeyW'] || keys['ArrowUp'],
     backward: keys['KeyS'] || keys['ArrowDown'],
     left: keys['KeyA'] || keys['ArrowLeft'],
     right: keys['KeyD'] || keys['ArrowRight'],
-    brake: keys['ControlLeft'] || keys['ControlRight'],
-    jump: keys['Space'],
+    // Space = handbrake/drift (as documented); Ctrl kept as a brake alias.
+    brake: keys['Space'] || keys['ControlLeft'] || keys['ControlRight'],
     boost: keys['ShiftLeft'] || keys['ShiftRight'],
     reset: keys['KeyR']
   }
@@ -512,6 +538,26 @@ const camOffset = new THREE.Vector3(0, 15, 22)
 const camTarget = new THREE.Vector3()
 const cameraGoal = new THREE.Vector3()
 const targetGoal = new THREE.Vector3()
+let cameraYaw = car.angle
+let currentFov = camera.fov
+const baseFov = () => mobileViewport ? (initialViewport.height > initialViewport.width ? 76 : 68) : 60
+
+function snapCameraToCar() {
+  cameraYaw = car.angle
+  const distance = mobileViewport ? 25 : 22
+  camera.position.set(
+    car.position.x - Math.sin(cameraYaw) * distance,
+    car.position.y + (mobileViewport ? 17 : 15),
+    car.position.z - Math.cos(cameraYaw) * distance
+  )
+  camTarget.set(car.position.x, car.position.y + 1.5, car.position.z)
+  camera.lookAt(camTarget)
+}
+
+function resetCarAndCamera() {
+  car.reset()
+  snapCameraToCar()
+}
 const cameraFocus = new THREE.Vector3()
 let cameraFocusTime = 0
 type ExperienceMode = 'free' | 'guided' | 'cinematic'
@@ -535,7 +581,13 @@ function setExperienceMode(mode: ExperienceMode) {
     cameraDirector = null
     projectStations.setSelected(activeProjectIndex)
   } else {
-    const zoneSteps = zones.map(zone => ({ position: zone.pos.clone(), label: t(zoneLabelKeys[zone.name as keyof typeof zoneLabelKeys]) }))
+    const zoneSteps = zones.map(zone => {
+      const district = CITY_DISTRICTS.find(item => districtZone[item.id] === zone.name)
+      const label = district
+        ? t('tour_district_caption').replace('{name}', t(district.labelKey as any)).replace('{desc}', t(`${district.labelKey}_desc` as any))
+        : t(zoneLabelKeys[zone.name as keyof typeof zoneLabelKeys])
+      return { position: zone.pos.clone(), label }
+    })
     const projectSteps = projectStations.positions.map((position, projectIndex) => ({ position: position.clone(), projectIndex, label: projectTitle(projectIndex) }))
     tourSteps = [...zoneSteps.slice(0, 2), ...projectSteps, ...zoneSteps.slice(2)]
     tourStep = 0
@@ -577,7 +629,7 @@ function buildUniverseControls() {
   const panel = document.createElement('section')
   panel.id = 'universe-controls'
   panel.setAttribute('aria-label', t('world_controls'))
-  panel.innerHTML = `<button type="button" class="uc-title" aria-expanded="true">${t('world_controls')}</button><div class="uc-row"><button type="button" data-mode="free" aria-pressed="true">${t('world_free')}</button><button type="button" data-mode="guided" aria-pressed="false">${t('world_guided')}</button><button type="button" data-mode="cinematic" aria-pressed="false">${t('world_cinematic')}</button></div><div class="uc-detail"><button type="button" data-tour-next>${t('world_next')}</button><button type="button" data-tour-exit>${t('world_exit')}</button><span id="tour-caption" aria-live="polite"></span></div><div class="uc-row"><label for="world-preset">${t('world_preset')}</label><select id="world-preset" aria-label="${t('world_preset')}"><option value="neon">${t('preset_neon')}</option><option value="dark">${t('preset_dark')}</option><option value="clean">${t('preset_clean')}</option><option value="sunset">${t('preset_sunset')}</option></select></div><div class="uc-style-state" id="world-preset-active" aria-live="polite"></div><div class="uc-row"><label><input id="world-sound" type="checkbox"> ${t('world_sound')}</label><input id="world-volume" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="${t('world_volume')}"></div>`
+  panel.innerHTML = `<button type="button" class="uc-title" aria-expanded="true">${t('world_controls')}</button><div class="uc-row"><button type="button" data-mode="free" aria-pressed="true">${t('world_free')}</button><button type="button" data-mode="guided" aria-pressed="false">${t('world_guided')}</button><button type="button" data-mode="cinematic" aria-pressed="false">${t('world_cinematic')}</button></div><div class="uc-detail"><button type="button" data-tour-next>${t('world_next')}</button><button type="button" data-tour-exit>${t('world_exit')}</button><span id="tour-caption" aria-live="polite"></span></div><div class="uc-row"><button type="button" data-trial-toggle aria-pressed="false">${t('trial_start')}</button><span id="trial-best-label"></span></div><div class="uc-row"><button type="button" data-drift-toggle aria-pressed="false">${t('game_drift_start')}</button><button type="button" data-crystal-toggle aria-pressed="false">${t('game_crystal_start')}</button></div><div class="uc-row"><label for="world-preset">${t('world_preset')}</label><select id="world-preset" aria-label="${t('world_preset')}"><option value="neon">${t('preset_neon')}</option><option value="dark">${t('preset_dark')}</option><option value="clean">${t('preset_clean')}</option><option value="sunset">${t('preset_sunset')}</option></select></div><div class="uc-style-state" id="world-preset-active" aria-live="polite"></div><div class="uc-row"><label><input id="world-sound" type="checkbox"> ${t('world_sound')}</label><input id="world-volume" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="${t('world_volume')}"></div>`
   const presetSelect = panel.querySelector<HTMLSelectElement>('#world-preset')
   if (presetSelect) presetSelect.value = activeWorldPreset
   updatePresetLabel()
@@ -591,6 +643,9 @@ function buildUniverseControls() {
   panel.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(button => button.addEventListener('click', () => { setExperienceMode(button.dataset.mode as ExperienceMode); soundEffects.play('select') }))
   panel.querySelector<HTMLButtonElement>('[data-tour-next]')?.addEventListener('click', () => { tourStep++; if (tourStep >= tourSteps.length) setExperienceMode('free'); else moveTourToStep() })
   panel.querySelector<HTMLButtonElement>('[data-tour-exit]')?.addEventListener('click', () => setExperienceMode('free'))
+  panel.querySelector<HTMLButtonElement>('[data-trial-toggle]')?.addEventListener('click', () => toggleTimeTrial())
+  panel.querySelector<HTMLButtonElement>('[data-drift-toggle]')?.addEventListener('click', () => toggleDriftGame())
+  panel.querySelector<HTMLButtonElement>('[data-crystal-toggle]')?.addEventListener('click', () => toggleCrystalGame())
   panel.querySelector<HTMLSelectElement>('#world-preset')?.addEventListener('change', event => { applyWorldPreset((event.currentTarget as HTMLSelectElement).value); soundEffects.play('preset') })
   panel.querySelector<HTMLInputElement>('#world-sound')?.addEventListener('change', event => { void soundEffects.setEnabled((event.currentTarget as HTMLInputElement).checked); if ((event.currentTarget as HTMLInputElement).checked) soundEffects.play('select') })
   panel.querySelector<HTMLInputElement>('#world-volume')?.addEventListener('input', event => soundEffects.setVolume(Number((event.currentTarget as HTMLInputElement).value)))
@@ -776,21 +831,30 @@ function updateCamera(delta: number) {
     return
   }
   const carPos = car.position
-  const angle = car.angle
-  const distance = mobileViewport ? 25 : 22
-  const height = mobileViewport ? 17 : 15
+  // Camera yaw lags the car slightly (shortest-arc damping) so quick steering
+  // and drifts swing the view instead of whipping it.
+  const yawDelta = Math.atan2(Math.sin(car.angle - cameraYaw), Math.cos(car.angle - cameraYaw))
+  cameraYaw += yawDelta * (1 - Math.exp(-3.4 * delta))
+  const speedRatio = Math.min(Math.abs(car.velocity) / 1.2, 1.85)
+  const distance = (mobileViewport ? 25 : 22) + speedRatio * 2.2
+  const height = (mobileViewport ? 17 : 15) + speedRatio * 0.8
 
   camOffset.set(
-    -Math.sin(angle) * distance,
+    -Math.sin(cameraYaw) * distance,
     height,
-    -Math.cos(angle) * distance
+    -Math.cos(cameraYaw) * distance
   )
 
   cameraGoal.copy(carPos).add(camOffset)
-  const follow = 1 - Math.exp(-5.5 * delta)
-  camera.position.lerp(cameraGoal, follow)
+  camera.position.lerp(cameraGoal, 1 - Math.exp(-5.5 * delta))
 
-  targetGoal.set(carPos.x, carPos.y + 1.5, carPos.z)
+  // Look slightly ahead of travel and into the turn.
+  const lookAhead = clampSpeedLookAhead()
+  targetGoal.set(
+    carPos.x + Math.sin(car.angle) * lookAhead,
+    carPos.y + 1.5,
+    carPos.z + Math.cos(car.angle) * lookAhead
+  )
   if (cameraFocusTime > 0) {
     cameraFocusTime = Math.max(0, cameraFocusTime - delta)
     const blend = cameraFocusTime > 0.55 ? 0.52 : cameraFocusTime * 0.95
@@ -798,10 +862,23 @@ function updateCamera(delta: number) {
   }
   camTarget.lerp(targetGoal, 1 - Math.exp(-8 * delta))
   camera.lookAt(camTarget)
+
+  // Subtle speed FOV (max +5°) for a sense of pace; off for reduced motion.
+  const targetFov = baseFov() + (reducedMotion.matches ? 0 : Math.min(5, Math.max(0, speedRatio - 0.55) * 4))
+  if (Math.abs(targetFov - currentFov) > 0.01) {
+    currentFov += (targetFov - currentFov) * (1 - Math.exp(-3 * delta))
+    camera.fov = currentFov
+    camera.updateProjectionMatrix()
+  }
+}
+
+function clampSpeedLookAhead(): number {
+  return Math.max(-3, Math.min(7, car.velocity * 5 + car.steeringInput * Math.abs(car.velocity) * 1.2))
 }
 
 // ─── Zone Detection ───────────────────────────────────────────
 let activeZone: string | null = null
+const heroIntroElement = document.querySelector('.hero-intro')
 
 function checkZones() {
   const carPos = car.position
@@ -816,6 +893,12 @@ function checkZones() {
       if (panel.inert) panel.inert = false
       if (panel.getAttribute('aria-hidden') !== 'false') panel.setAttribute('aria-hidden', 'false')
       activeZone = zone.name
+      if (!achievements.getState().zonesVisited.has(zone.name)) {
+        soundEffects.play('discover')
+        const hud = document.getElementById('drive-hud')
+        hud?.classList.add('discovered')
+        window.setTimeout(() => hud?.classList.remove('discovered'), 1400)
+      }
       achievements.visitZone(zone.name)
     } else if (panel) {
       panel.classList.remove('active')
@@ -824,9 +907,14 @@ function checkZones() {
       if (activeZone === zone.name) activeZone = null
     }
   }
-  document.querySelector('.hero-intro')?.toggleAttribute('hidden', activeZone !== null || heroDismissed)
+  heroIntroElement?.toggleAttribute('hidden', activeZone !== null || heroDismissed)
+  syncPanelOverlap()
 }
 
+let lastHintText = ''
+function setHintText(hint: HTMLButtonElement, text: string) {
+  if (text !== lastHintText) { hint.textContent = text; lastHintText = text }
+}
 function updateInteractionHint() {
   const hint = document.getElementById('world-interaction') as HTMLButtonElement | null
   if (!hint) return
@@ -834,7 +922,7 @@ function updateInteractionHint() {
   const project = projectStations.nearest(car.position)
   if (project && project.distance < 18) {
     activeInteraction = { type: 'project', index: project.index }
-    hint.textContent = t('interaction_prompt').replace('{name}', projectTitle(project.index))
+    setHintText(hint, t('interaction_prompt').replace('{name}', projectTitle(project.index)))
     hint.hidden = false
     return
   }
@@ -844,7 +932,7 @@ function updateInteractionHint() {
     .sort((a, b) => a.distance - b.distance)[0]
   if (nearestZone) {
     activeInteraction = { type: 'zone', name: nearestZone.zone.name }
-    hint.textContent = t('interaction_prompt').replace('{name}', t(zoneLabelKeys[nearestZone.zone.name as keyof typeof zoneLabelKeys]))
+    setHintText(hint, t('interaction_prompt').replace('{name}', t(zoneLabelKeys[nearestZone.zone.name as keyof typeof zoneLabelKeys])))
     hint.hidden = false
   } else {
     activeInteraction = null
@@ -970,16 +1058,8 @@ function populateEducationPanel() {
 function populateContactPanel() {
   const container = document.getElementById('contact-content')
   if (!container) return
-  const githubUrl = safeExternalUrl(profile.githubUrl)
 
   container.innerHTML = `
-    <div class="contact-item">
-      <span class="icon">💻</span>
-      <div>
-        <strong>${t('contact_github')}</strong>
-        ${githubUrl ? `<a href="${escapeAttribute(githubUrl)}" target="_blank" rel="noopener noreferrer">${escapeAttribute(githubUrl)}</a>` : ''}
-      </div>
-    </div>
     ${contactMethodsMarkup()}
     <div class="contact-form">
       <h3>${t('contact_send_message')}</h3>
@@ -1001,8 +1081,8 @@ function contactMethodsMarkup() {
     <a class="contact-whatsapp contact-method" href="${escapeAttribute(profile.whatsappUrl)}" target="_blank" rel="noopener noreferrer"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11.8 11.8 0 0 0 2 17.8L.5 23.5l5.9-1.5a11.8 11.8 0 0 0 14.1-18.5ZM12 21a9 9 0 0 1-4.6-1.3l-.3-.2-3.5.9.9-3.4-.2-.4A9 9 0 1 1 12 21Zm5-6.7c-.3-.2-1.7-.9-2-.9-.2-.1-.4-.2-.6.2l-.9 1c-.2.2-.3.2-.6.1-.3-.2-1.2-.5-2.2-1.4-.8-.7-1.4-1.6-1.5-1.9-.2-.3 0-.4.1-.6l.4-.4.3-.5c.1-.2 0-.4 0-.5l-.9-2c-.2-.5-.5-.5-.7-.5H7.8c-.2 0-.5.1-.8.4s-1 1-1 2.3 1 2.7 1.1 2.9c.2.2 2 3.1 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.1-1.4 0-.1-.2-.2-.5-.4Z"/></svg><span>${t('contact_whatsapp')}<small dir="ltr">${escapeAttribute(profile.whatsappNumber)}</small></span></a>
     <a class="contact-telegram contact-method" href="${escapeAttribute(profile.telegramUrl)}" target="_blank" rel="noopener noreferrer"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.8 3.2-3.3 17c-.2 1.2-.9 1.5-1.9.9l-5.3-3.9-2.6 2.5c-.3.3-.5.5-1 .5l.4-5.4 9.8-8.9c.4-.4-.1-.6-.6-.2L5.4 13.2.2 11.6c-1.1-.4-1.1-1.1.2-1.6L20.5 2c.9-.3 1.7.2 1.3 1.2Z"/></svg><span>${t('contact_telegram')}<small dir="ltr">${escapeAttribute(profile.telegramUsername)}</small></span></a>
     <a class="contact-email contact-method" href="mailto:${escapeAttribute(profile.email)}"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm9 8L3 7v10h18V7l-9 6Zm0-2.4L20.2 7H3.8l8.2 3.6Z"/></svg><span>${t('contact_email')}<small dir="ltr">${escapeAttribute(profile.email)}</small></span></a>
-    <a class="contact-linkedin contact-method" href="${escapeAttribute(profile.linkedinUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${t('contact_linkedin')}"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.35V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.264 2.37 4.264 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 .001-4.125 2.062 2.062 0 0 1-.001 4.125zM3.555 9h3.564v11.452H3.555z"/></svg><span>${t('contact_linkedin')}<small dir="ltr">linkedin.com/in/mahamed-yasser-00b43a392</small></span></a>
-    <a class="contact-github contact-method" href="https://github.com/mahamed-yasser" target="_blank" rel="noopener noreferrer"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.08c-3.1.68-3.76-1.32-3.76-1.32-.5-1.3-1.24-1.65-1.24-1.65-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.16 1.71 1.16 1 1.71 2.62 1.22 3.26.93.1-.72.39-1.22.71-1.5-2.47-.28-5.07-1.24-5.07-5.51 0-1.22.44-2.21 1.16-2.99-.12-.28-.5-1.42.11-2.96 0 0 .95-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.11-1.43 3.05-1.14 3.05-1.14.61 1.54.23 2.68.11 2.96.72.78 1.16 1.77 1.16 2.99 0 4.28-2.61 5.22-5.09 5.5.4.35.76 1.03.76 2.08V22c0 .29.2.63.77.53A11.1 11.1 0 0 0 12 .9Z"/></svg><span>GitHub<small dir="ltr">github.com/mahamed-yasser</small></span></a>
+    <a class="contact-linkedin contact-method" href="${escapeAttribute(profile.linkedinUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${t('contact_linkedin')}"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.35V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.264 2.37 4.264 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 .001-4.125 2.062 2.062 0 0 1-.001 4.125zM3.555 9h3.564v11.452H3.555z"/></svg><span>${t('contact_linkedin')}<small dir="ltr">${escapeAttribute(profile.linkedinUrl.replace(/^https?:\/\/(www\.)?/, ''))}</small></span></a>
+    <a class="contact-github contact-method" href="${escapeAttribute(profile.githubUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${t('contact_github')}"><svg class="contact-method-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.53v-2.08c-3.1.68-3.76-1.32-3.76-1.32-.5-1.3-1.24-1.65-1.24-1.65-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.16 1.71 1.16 1 1.71 2.62 1.22 3.26.93.1-.72.39-1.22.71-1.5-2.47-.28-5.07-1.24-5.07-5.51 0-1.22.44-2.21 1.16-2.99-.12-.28-.5-1.42.11-2.96 0 0 .95-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.11-1.43 3.05-1.14 3.05-1.14.61 1.54.23 2.68.11 2.96.72.78 1.16 1.77 1.16 2.99 0 4.28-2.61 5.22-5.09 5.5.4.35.76 1.03.76 2.08V22c0 .29.2.63.77.53A11.1 11.1 0 0 0 12 .9Z"/></svg><span>${t('contact_github')}<small dir="ltr">${escapeAttribute(profile.githubUrl.replace(/^https?:\/\//, ''))}</small></span></a>
   </div>`
 }
 
@@ -1106,6 +1186,10 @@ document.addEventListener('localechange', () => {
     zone.labelTexture.needsUpdate = true
   })
   projectStations.refreshLabels(projectTitle)
+  city.refreshLabels(cityLabel)
+  activeDistrictId = null
+  lastTrialStatus = ''
+  lastTrialBest = ''
 })
 achievements.onChange(() => { populateClassicView(); populateAchievementsPanel() })
 
@@ -1143,6 +1227,306 @@ document.addEventListener('submit', event => {
   window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 })
 
+
+// ─── City gameplay: time trial, boost pads, collisions, districts ───
+let trialFinishMessage = ''
+let lastTrialStatus = ''
+let lastTrialBest = ''
+
+function toggleTimeTrial() {
+  if (timeTrial.state === 'running') {
+    timeTrial.cancel()
+    trialFinishMessage = ''
+  } else {
+    stopOtherGames('trial')
+    window.closeZone()
+    heroDismissed = true
+    document.querySelector('.hero-intro')?.setAttribute('hidden', '')
+    resetCarAndCamera()
+    trialFinishMessage = ''
+    timeTrial.start(performance.now())
+    soundEffects.play('select')
+  }
+  lastTrialStatus = ''
+  updateTrialHud()
+}
+
+let gameFinishMessage = ''
+let lastGameStatus = ''
+
+function stopOtherGames(except: 'trial' | 'drift' | 'crystal') {
+  if (except !== 'trial' && timeTrial.state === 'running') timeTrial.cancel()
+  if (except !== 'drift' && driftGame.state === 'running') { driftGame.cancel(); city.setDriftArenaActive(false) }
+  if (except !== 'crystal' && crystalGame.state === 'running') crystalGame.cancel()
+}
+
+function toggleDriftGame() {
+  if (driftGame.state === 'running') {
+    driftGame.cancel()
+    city.setDriftArenaActive(false)
+    gameFinishMessage = ''
+  } else {
+    stopOtherGames('drift')
+    window.closeZone()
+    heroDismissed = true
+    document.querySelector('.hero-intro')?.setAttribute('hidden', '')
+    // Drop the car at the arena edge, facing across it.
+    car.reset()
+    car.position.set(DRIFT_ARENA.x - DRIFT_ARENA.radius + 2.5, car.position.y, DRIFT_ARENA.z)
+    car.velocity = 0
+    snapCameraToCar()
+    gameFinishMessage = t('game_drift_hint')
+    driftGame.start(performance.now())
+    city.setDriftArenaActive(true)
+    soundEffects.play('select')
+  }
+  lastGameStatus = ''
+  updateGameHud()
+  updateTrialHud()
+}
+
+function toggleCrystalGame() {
+  if (crystalGame.state === 'running') {
+    crystalGame.cancel()
+    gameFinishMessage = ''
+  } else {
+    stopOtherGames('crystal')
+    window.closeZone()
+    heroDismissed = true
+    document.querySelector('.hero-intro')?.setAttribute('hidden', '')
+    CRYSTAL_HUNT_SPOTS.forEach((_, index) => city.setCrystalCollected(index, false))
+    gameFinishMessage = t('game_crystal_hint')
+    crystalGame.start(performance.now())
+    soundEffects.play('select')
+  }
+  lastGameStatus = ''
+  updateGameHud()
+  updateTrialHud()
+}
+
+function updateGameHud() {
+  const hud = document.getElementById('game-hud')
+  const status = document.getElementById('game-status')
+  const best = document.getElementById('game-best')
+  document.querySelectorAll<HTMLButtonElement>('[data-drift-toggle]').forEach(button => {
+    const running = driftGame.state === 'running'
+    const label = button.querySelector('[data-game-label="drift"]')
+    if (label) label.textContent = running ? t('game_drift_stop') : t('game_drift_start')
+    else button.textContent = running ? t('game_drift_stop') : t('game_drift_start')
+    button.setAttribute('aria-pressed', String(running))
+  })
+  document.querySelectorAll<HTMLButtonElement>('[data-crystal-toggle]').forEach(button => {
+    const running = crystalGame.state === 'running'
+    const label = button.querySelector('[data-game-label="crystal"]')
+    if (label) label.textContent = running ? t('game_crystal_stop') : t('game_crystal_start')
+    else button.textContent = running ? t('game_crystal_stop') : t('game_crystal_start')
+    button.setAttribute('aria-pressed', String(running))
+  })
+  if (!hud || !status) return
+  const now = performance.now()
+  let text = ''
+  let bestText = ''
+  if (driftGame.state === 'running') {
+    text = t('game_drift_status')
+      .replace('{score}', String(driftGame.score))
+      .replace('{combo}', String(driftGame.combo))
+      .replace('{time}', String(Math.ceil(driftGame.timeLeft(now))))
+    if (driftGame.bestScore !== null) bestText = t('game_drift_best').replace('{score}', String(driftGame.bestScore))
+  } else if (crystalGame.state === 'running') {
+    const nearest = crystalGame.nearest(car.position)
+    text = t('game_crystal_status')
+      .replace('{collected}', String(crystalGame.collected))
+      .replace('{total}', String(crystalGame.total))
+      .replace('{time}', String(Math.ceil(crystalGame.timeLeft(now))))
+      .replace('{distance}', String(Math.round(nearest?.distance ?? 0)))
+    if (crystalGame.best) bestText = t('game_crystal_best').replace('{count}', String(crystalGame.best.collected))
+  } else if (gameFinishMessage) {
+    text = gameFinishMessage
+  }
+  hud.hidden = !text
+  if (best && best.textContent !== bestText) best.textContent = bestText
+  if (text && text !== lastGameStatus) { status.textContent = text; lastGameStatus = text }
+}
+
+function handleTrialEvents(events: ReturnType<TimeTrial['update']>) {
+  for (const event of events) {
+    if (event.type === 'checkpoint') soundEffects.play('discover')
+    else if (event.type === 'ring-bonus') soundEffects.play('discover')
+    else if (event.type === 'finished') {
+      trialFinishMessage = `${t('trial_finish').replace('{time}', formatTrialTime(event.elapsed))}${event.isRecord ? ` · ${t('trial_record')}` : ''}`
+      soundEffects.play('open')
+      const hud = document.getElementById('drive-hud')
+      hud?.classList.add('discovered')
+      window.setTimeout(() => hud?.classList.remove('discovered'), 1800)
+    }
+  }
+}
+
+function updateTrialHud() {
+  const hud = document.getElementById('trial-hud')
+  const status = document.getElementById('trial-status')
+  const best = document.getElementById('trial-best')
+  const toggles = document.querySelectorAll<HTMLButtonElement>('[data-trial-toggle]')
+  const bestLabel = document.getElementById('trial-best-label')
+  const bestText = timeTrial.bestTime === null ? '' : t('trial_best').replace('{time}', formatTrialTime(timeTrial.bestTime))
+  if (bestText !== lastTrialBest) {
+    lastTrialBest = bestText
+    if (best) best.textContent = bestText
+    if (bestLabel) bestLabel.textContent = bestText
+  }
+  toggles.forEach(button => {
+    const running = timeTrial.state === 'running'
+    const label = button.querySelector('[data-game-label="trial"]')
+    if (label) label.textContent = running ? t('trial_stop') : `${t('trial_start')} (T)`
+    else button.textContent = running ? t('trial_stop') : t('trial_start')
+    button.setAttribute('aria-pressed', String(running))
+  })
+  if (!hud || !status) return
+  let text = ''
+  if (timeTrial.state === 'running') {
+    const next = city.checkpoints[timeTrial.checkpointIndex]
+    const district = next ? CITY_DISTRICTS.find(item => item.id === next.districtId) : undefined
+    const name = district ? t(district.labelKey as any) : ''
+    const distance = Math.round(timeTrial.distanceToNext(car.position) ?? 0)
+    text = `${t('trial_time').replace('{time}', formatTrialTime(timeTrial.elapsed(performance.now())))} · ${t('trial_next')
+      .replace('{current}', String(Math.min(timeTrial.checkpointIndex + 1, timeTrial.totalCheckpoints)))
+      .replace('{total}', String(timeTrial.totalCheckpoints))
+      .replace('{name}', name)
+      .replace('{distance}', String(distance))}`
+  } else if (trialFinishMessage) {
+    text = trialFinishMessage
+  }
+  hud.hidden = !text
+  if (text && text !== lastTrialStatus) { status.textContent = text; lastTrialStatus = text }
+}
+
+function updateCityGameplay(nowMs: number) {
+  if (timeTrial.state === 'running') handleTrialEvents(timeTrial.update(car.position, nowMs))
+  if (driftGame.state === 'running') {
+    for (const event of driftGame.update(nowMs, car.position, car.speedKmh, car.isDrifting, Math.abs(car.steeringInput))) {
+      if (event.type === 'combo-up') soundEffects.play('discover')
+      else if (event.type === 'finished') {
+        city.setDriftArenaActive(false)
+        gameFinishMessage = `${t('game_drift_finish').replace('{score}', String(event.score))}${event.isRecord ? ` · ${t('game_record')}` : ''}`
+        soundEffects.play('open')
+      }
+    }
+  }
+  if (crystalGame.state === 'running') {
+    for (const event of crystalGame.update(nowMs, car.position)) {
+      if (event.type === 'collected') {
+        city.setCrystalCollected(event.index, true)
+        soundEffects.play('discover')
+      } else if (event.type === 'won' || event.type === 'lost') {
+        gameFinishMessage = event.type === 'won'
+          ? `${t('game_crystal_win')}${event.isRecord ? ` · ${t('game_record')}` : ''}`
+          : `${t('game_crystal_finish').replace('{collected}', String(event.collected)).replace('{total}', String(event.total))}${event.isRecord ? ` · ${t('game_record')}` : ''}`
+        soundEffects.play('open')
+      }
+    }
+  }
+  city.boostPads.forEach((pad, index) => {
+    const readyAt = boostPadCooldowns.get(index) ?? 0
+    if (nowMs < readyAt) return
+    if (Math.hypot(pad.x - car.position.x, pad.z - car.position.z) <= pad.radius && car.velocity > -0.1) {
+      boostPadCooldowns.set(index, nowMs + 2500)
+      car.applyBoostPad()
+      achievements.recordBoost()
+    }
+  })
+  // Soft circle collision with buildings/lamps/trees: push out, bleed speed.
+  for (const collider of city.colliders) {
+    if (collider.h !== undefined && car.position.y > collider.h) continue
+    const dx = car.position.x - collider.x
+    const dz = car.position.z - collider.z
+    const minDistance = collider.r + 1.15
+    const distanceSq = dx * dx + dz * dz
+    if (distanceSq >= minDistance * minDistance || distanceSq === 0) continue
+    const distance = Math.sqrt(distanceSq)
+    car.position.x = collider.x + (dx / distance) * minDistance
+    car.position.z = collider.z + (dz / distance) * minDistance
+    car.velocity *= 0.72
+  }
+}
+
+let activeDistrictId: CityDistrict['id'] | null = null
+function updateDistrictCard() {
+  const card = document.getElementById('district-card')
+  const title = document.getElementById('district-card-title')
+  const desc = document.getElementById('district-card-desc')
+  const action = document.getElementById('district-card-action') as HTMLButtonElement | null
+  if (!card || !title || !desc || !action) return
+  const nearest = CITY_DISTRICTS
+    .map(district => ({ district, distance: Math.hypot(district.x - car.position.x, district.z - car.position.z) }))
+    .sort((a, b) => a.distance - b.distance)[0]
+  const show = nearest && nearest.distance < 46 && !pinnedZone && timeTrial.state !== 'running' && driftGame.state !== 'running' && crystalGame.state !== 'running'
+  if (!show) { card.hidden = true; activeDistrictId = null; return }
+  if (activeDistrictId !== nearest.district.id) {
+    activeDistrictId = nearest.district.id
+    title.textContent = t(nearest.district.labelKey as any)
+    desc.textContent = t(`${nearest.district.labelKey}_desc` as any)
+    action.textContent = nearest.district.id === 'contact' ? t('district_contact_cta') : t('district_open')
+  }
+  card.hidden = false
+}
+document.getElementById('district-card-action')?.addEventListener('click', () => {
+  if (activeDistrictId) revealZone(districtZone[activeDistrictId])
+})
+
+// ─── Drive HUD: nearest unvisited zone + speed ────────────────
+const driveHud = document.getElementById('drive-hud')
+const driveArrow = document.getElementById('drive-arrow')
+const driveObjective = document.getElementById('drive-objective')
+const driveProgress = document.getElementById('drive-progress')
+const driveSpeed = document.getElementById('drive-speed')
+let lastObjectiveText = ''
+let lastProgressText = ''
+let lastSpeedText = ''
+
+function updateDriveHud() {
+  if (!driveHud) return
+  const visited = achievements.getState().zonesVisited
+  const remaining = zones
+    .filter(zone => !visited.has(zone.name))
+    .map(zone => ({ zone, distance: Math.hypot(zone.pos.x - car.position.x, zone.pos.z - car.position.z) }))
+    .sort((a, b) => a.distance - b.distance)
+  const next = remaining[0]
+  const trialNext = timeTrial.state === 'running' ? city.checkpoints[timeTrial.checkpointIndex] : undefined
+  const trialDistrict = trialNext ? CITY_DISTRICTS.find(item => item.id === trialNext.districtId) : undefined
+  const crystalNext = crystalGame.state === 'running' ? crystalGame.nearest(car.position) : null
+  const objectiveText = crystalNext
+    ? t('game_crystal_status').replace('{collected}', String(crystalGame.collected)).replace('{total}', String(crystalGame.total)).replace('{time}', String(Math.ceil(crystalGame.timeLeft(performance.now())))).replace('{distance}', String(Math.round(crystalNext.distance)))
+    : driftGame.state === 'running'
+    ? t('game_drift_status').replace('{score}', String(driftGame.score)).replace('{combo}', String(driftGame.combo)).replace('{time}', String(Math.ceil(driftGame.timeLeft(performance.now()))))
+    : trialNext && trialDistrict
+    ? t('trial_next').replace('{current}', String(timeTrial.checkpointIndex + 1)).replace('{total}', String(timeTrial.totalCheckpoints)).replace('{name}', t(trialDistrict.labelKey as any)).replace('{distance}', String(Math.round(timeTrial.distanceToNext(car.position) ?? 0)))
+    : next
+    ? t('drive_next').replace('{name}', t(zoneLabelKeys[next.zone.name as keyof typeof zoneLabelKeys])).replace('{distance}', String(Math.round(next.distance)))
+    : t('drive_complete')
+  if (objectiveText !== lastObjectiveText && driveObjective) { driveObjective.textContent = objectiveText; lastObjectiveText = objectiveText }
+  const progressText = timeTrial.state === 'running'
+    ? `${timeTrial.checkpointIndex}/${timeTrial.totalCheckpoints}`
+    : `${Math.min(visited.size, zones.length)}/${zones.length}`
+  if (progressText !== lastProgressText && driveProgress) { driveProgress.textContent = progressText; lastProgressText = progressText }
+  if (driveArrow) {
+    const arrowTarget = crystalNext ?? (driftGame.state === 'running' ? DRIFT_ARENA : trialNext ?? (next ? { x: next.zone.pos.x, z: next.zone.pos.z } : undefined))
+    if (arrowTarget) {
+      const bearing = Math.atan2(arrowTarget.x - car.position.x, arrowTarget.z - car.position.z)
+      const relative = Math.atan2(Math.sin(bearing - car.angle), Math.cos(bearing - car.angle))
+      // World +X is screen-left from the chase camera, hence the sign flip.
+      driveArrow.style.transform = `rotate(${-relative}rad)`
+      driveArrow.style.opacity = '1'
+    } else {
+      driveArrow.style.transform = 'rotate(0rad)'
+      driveArrow.style.opacity = '0.35'
+    }
+  }
+  const state = car.isDrifting ? 'drift' : car.boostAmount > 0.35 ? 'boost' : 'cruise'
+  if (driveHud.dataset.state !== state) driveHud.dataset.state = state
+  const speedText = `${Math.round(car.speedKmh)} km/h${state === 'drift' ? ` · ${t('drive_drifting')}` : state === 'boost' ? ` · ${t('drive_boosting')}` : ''}`
+  if (speedText !== lastSpeedText && driveSpeed) { driveSpeed.textContent = speedText; lastSpeedText = speedText }
+}
+
 // ─── Minimap ──────────────────────────────────────────────────
 const mmCanvas = document.getElementById('minimap-canvas') as HTMLCanvasElement
 if (mmCanvas) {
@@ -1160,6 +1544,41 @@ function drawMinimap() {
   const scale = 0.38
   const cx = 80, cy = 80
 
+  mmCtx.strokeStyle = 'rgba(103,232,249,.35)'
+  mmCtx.lineWidth = 2
+  zones.forEach(zone => {
+    mmCtx.beginPath()
+    mmCtx.moveTo(cx - car.position.x * scale, cy - car.position.z * scale)
+    mmCtx.lineTo((zone.pos.x - car.position.x) * scale + cx, (zone.pos.z - car.position.z) * scale + cy)
+    mmCtx.stroke()
+  })
+  if (timeTrial.state === 'running') {
+    const cp = city.checkpoints[timeTrial.checkpointIndex]
+    if (cp) {
+      mmCtx.strokeStyle = '#fbbf24'
+      mmCtx.lineWidth = 3
+      mmCtx.beginPath()
+      mmCtx.arc((cp.x - car.position.x) * scale + cx, (cp.z - car.position.z) * scale + cy, 9, 0, Math.PI * 2)
+      mmCtx.stroke()
+    }
+  }
+  // Drift arena + crystal hunt markers
+  mmCtx.strokeStyle = driftGame.state === 'running' ? '#fbbf24' : 'rgba(251,191,36,.45)'
+  mmCtx.lineWidth = 2
+  mmCtx.beginPath()
+  mmCtx.arc((DRIFT_ARENA.x - car.position.x) * scale + cx, (DRIFT_ARENA.z - car.position.z) * scale + cy, DRIFT_ARENA.radius * scale, 0, Math.PI * 2)
+  mmCtx.stroke()
+  if (crystalGame.state === 'running') {
+    crystalGame.crystals.forEach(crystal => {
+      if (crystal.collected) return
+      mmCtx.fillStyle = '#67e8f9'
+      const px = (crystal.x - car.position.x) * scale + cx
+      const py = (crystal.z - car.position.z) * scale + cy
+      mmCtx.beginPath()
+      mmCtx.moveTo(px, py - 5); mmCtx.lineTo(px + 4, py); mmCtx.lineTo(px, py + 5); mmCtx.lineTo(px - 4, py)
+      mmCtx.closePath(); mmCtx.fill()
+    })
+  }
   zones.forEach(zone => {
     const dx = (zone.pos.x - car.position.x) * scale + cx
     const dz = (zone.pos.z - car.position.z) * scale + cy
@@ -1216,34 +1635,35 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 // ─── Animation Loop ───────────────────────────────────────────
 const clock = new THREE.Clock()
 let lastAchievementDistance = car.distanceTraveled
-const resolutionSteps = [1, 0.85, 0.7]
+const resolutionSteps = [1, 0.85, 0.7, 0.55]
 let resolutionStep = 0
 let fpsSampleTime = 0
 let fpsSampleFrames = 0
 let lowFpsSamples = 0
 let resolutionRecoveryTime = 0
 let animationFrameId = 0
+let hudElapsed = 1
 
-function adjustMobileResolution(frameDelta: number) {
-  if (!mobileViewport || frameDelta > 0.25) return
+function adjustResolution(frameDelta: number) {
+  if (frameDelta > 0.25) return // tab switch / hitch, not a GPU signal
   fpsSampleTime += frameDelta
   fpsSampleFrames++
-  if (fpsSampleTime < 1) return
+  if (fpsSampleTime < 0.75) return
 
   const fps = fpsSampleFrames / fpsSampleTime
   let changed = false
-  if (fps < 38) {
+  if (fps < (mobileViewport ? 38 : 42)) {
     lowFpsSamples++
     resolutionRecoveryTime = 0
-    if (lowFpsSamples >= 4 && resolutionStep < resolutionSteps.length - 1) {
+    if (lowFpsSamples >= 2 && resolutionStep < resolutionSteps.length - 1) {
       resolutionStep++
       lowFpsSamples = 0
       changed = true
     }
-  } else if (fps > 55 && resolutionStep > 0) {
+  } else if (fps > 57 && resolutionStep > 0) {
     lowFpsSamples = 0
     resolutionRecoveryTime += fpsSampleTime
-    if (resolutionRecoveryTime >= 6) {
+    if (resolutionRecoveryTime >= 5) {
       resolutionStep--
       resolutionRecoveryTime = 0
       changed = true
@@ -1274,7 +1694,7 @@ function animate() {
   // Avoid a large physics step after returning from a background tab.
   const frameDelta = clock.getDelta()
   const delta = Math.min(frameDelta, 0.05)
-  adjustMobileResolution(frameDelta)
+  adjustResolution(frameDelta)
   const time = clock.elapsedTime
   updateWorldPreset(delta)
 
@@ -1290,16 +1710,30 @@ function animate() {
   }
 
   const ctrl = getControls()
+  const preResetX = car.position.x
+  const preResetZ = car.position.z
   car.update(delta, ctrl)
+  if (Math.hypot(car.position.x - preResetX, car.position.z - preResetZ) > 60) snapCameraToCar()
   const drivenDistance = Math.max(0, car.distanceTraveled - lastAchievementDistance)
   if (drivenDistance > 0) achievements.addDistance(drivenDistance)
   lastAchievementDistance = car.distanceTraveled
-  ringsField?.collectRings(car.position, event => achievements.recordRing(event.id))
-  car.handleRampCollisions(ramps, delta)
+  ringsField?.collectRings(car.position, event => {
+    achievements.recordRing(event.id)
+    if (timeTrial.state === 'running') handleTrialEvents(timeTrial.recordRing(performance.now()))
+  })
+  updateCityGameplay(performance.now())
   updateCamera(delta)
   checkZones()
   updateInteractionHint()
-  drawMinimap()
+  hudElapsed += delta
+  if (hudElapsed >= 0.05) { // ~20 Hz is plenty for minimap + drive HUD
+    hudElapsed = 0
+    drawMinimap()
+    updateDriveHud()
+    updateDistrictCard()
+  }
+  updateTrialHud()
+  updateGameHud()
   // Animate zones floating
   if (!reducedMotion.matches) {
     zones.forEach((z, i) => { z.group.position.y = Math.sin(time * 1.5 + i) * 0.25 })
@@ -1309,6 +1743,7 @@ function animate() {
 
   // Update synthwave world
   synthwaveWorld.update(time)
+  city.update(time, delta, reducedMotion.matches, timeTrial.state === 'running' ? timeTrial.checkpointIndex : -1)
 
   // Animate spaceships
   ships.forEach(ship => ship.update(delta))
@@ -1337,9 +1772,11 @@ scheduleSecondaryWorldSystems()
 // ─── Resize Handler ───────────────────────────────────────────
 function resizeViewport() {
   mobileViewport = window.matchMedia('(pointer: coarse), (max-width: 760px)').matches
-  if (!mobileViewport) resolutionStep = 0
   const viewport = getViewportBounds()
-  camera.fov = mobileViewport ? (viewport.height > viewport.width ? 76 : 68) : 60
+  initialViewport.width = viewport.width
+  initialViewport.height = viewport.height
+  currentFov = mobileViewport ? (viewport.height > viewport.width ? 76 : 68) : 60
+  camera.fov = currentFov
   document.documentElement.style.setProperty('--visual-viewport-height', `${viewport.height}px`)
   camera.aspect = viewport.width / viewport.height
   camera.updateProjectionMatrix()
@@ -1367,7 +1804,18 @@ setTimeout(() => {
 
 // ─── Language Toggle ──────────────────────────────────────────
 
+function syncPanelOverlap() {
+  const open = activeZone !== null || pinnedZone !== null || document.getElementById('ach-panel')?.classList.contains('active')
+  document.body.classList.toggle('panel-open', !!open)
+}
+function closeGamesPanel() {
+  const panel = document.getElementById('games-panel')
+  if (panel) panel.hidden = true
+  document.body.classList.remove('games-open')
+  document.getElementById('games-btn')?.setAttribute('aria-expanded', 'false')
+}
 function revealZone(name: string) {
+  closeGamesPanel()
   window.closeZone()
   heroDismissed = true
   pinnedZone = name
@@ -1375,6 +1823,7 @@ function revealZone(name: string) {
   activeZone = name
   document.getElementById(`zone-${name}`)?.classList.add('active')
   document.querySelector('.hero-intro')?.setAttribute('hidden', '')
+  syncPanelOverlap()
 }
 document.getElementById('hero-explore')?.addEventListener('click', () => {
   heroDismissed = true
@@ -1385,6 +1834,13 @@ document.getElementById('hero-projects')?.addEventListener('click', () => reveal
 document.getElementById('world-interaction')?.addEventListener('click', activateInteraction)
 window.addEventListener('keydown', event => {
   const phaseThreeOpen = document.querySelector('#assistant-panel:not([hidden]), #terminal-panel:not([hidden]), #recruiter-panel:not([hidden]), #project-detail-panel:not([hidden]), #project-gallery-viewer:not([hidden])') !== null
+  if ((event.code === 'KeyT' || event.code === 'KeyG' || event.code === 'KeyH') && !isEditableTarget(event.target) && !phaseThreeOpen && !document.getElementById('classic-view')?.classList.contains('active')) {
+    event.preventDefault()
+    if (event.code === 'KeyT') toggleTimeTrial()
+    else if (event.code === 'KeyG') toggleDriftGame()
+    else toggleCrystalGame()
+    return
+  }
   if (event.code !== 'KeyE' || isEditableTarget(event.target) || phaseThreeOpen || document.getElementById('classic-view')?.classList.contains('active')) return
   if (!activeInteraction) return
   event.preventDefault()
@@ -1409,19 +1865,48 @@ window.closeZone = () => {
   document.querySelectorAll<HTMLElement>('.zone-panel').forEach(p => { p.classList.remove('active'); p.inert = true; p.setAttribute('aria-hidden', 'true') })
   activeZone = null
   document.querySelector('.hero-intro')?.toggleAttribute('hidden', heroDismissed)
+  syncPanelOverlap()
 }
 
 document.querySelectorAll<HTMLButtonElement>('[data-close-zone]').forEach(button => button.addEventListener('click', () => window.closeZone()))
 const achievementsPanel = document.getElementById('ach-panel')
 const achievementsButton = document.getElementById('ach-btn')
 function toggleAchievements() {
+  closeGamesPanel()
   const open = achievementsPanel?.classList.toggle('active') ?? false
   if (achievementsPanel) { achievementsPanel.inert = !open; achievementsPanel.setAttribute('aria-hidden', String(!open)) }
   achievementsButton?.setAttribute('aria-expanded', String(open))
   if (!open && document.activeElement === document.getElementById('achievements-close')) achievementsButton?.focus()
+  syncPanelOverlap()
 }
 achievementsButton?.addEventListener('click', toggleAchievements)
 document.getElementById('achievements-close')?.addEventListener('click', toggleAchievements)
+const gamesPanel = document.getElementById('games-panel')
+const gamesButton = document.getElementById('games-btn')
+gamesButton?.addEventListener('click', () => {
+  if (!gamesPanel) return
+  const open = gamesPanel.hidden
+  if (open) {
+    window.closeZone()
+    if (achievementsPanel?.classList.contains('active')) toggleAchievements()
+  }
+  gamesPanel.hidden = !open
+  document.body.classList.toggle('games-open', open)
+  gamesButton.setAttribute('aria-expanded', String(open))
+  if (open) gamesPanel.querySelector<HTMLButtonElement>('.game-choice')?.focus()
+})
+document.getElementById('games-close')?.addEventListener('click', () => { closeGamesPanel(); gamesButton?.focus() })
+gamesPanel?.querySelector('[data-trial-toggle]')?.addEventListener('click', () => { closeGamesPanel(); toggleTimeTrial() })
+gamesPanel?.querySelector('[data-drift-toggle]')?.addEventListener('click', () => { closeGamesPanel(); toggleDriftGame() })
+gamesPanel?.querySelector('[data-crystal-toggle]')?.addEventListener('click', () => { closeGamesPanel(); toggleCrystalGame() })
+document.addEventListener('keydown', event => {
+  if (event.code === 'Escape' && gamesPanel && !gamesPanel.hidden) { closeGamesPanel(); gamesButton?.focus() }
+})
+document.addEventListener('pointerdown', event => {
+  if (!gamesPanel || gamesPanel.hidden) return
+  const target = event.target as Node
+  if (!gamesPanel.contains(target) && !gamesButton?.contains(target)) closeGamesPanel()
+})
 const classicAvatar = document.getElementById('classic-avatar') as HTMLImageElement | null
 classicAvatar?.addEventListener('error', () => { classicAvatar.src = avatarFallback() }, { once: true })
 

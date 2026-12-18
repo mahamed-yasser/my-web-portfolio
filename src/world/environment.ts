@@ -16,7 +16,7 @@ import { disposeObject, mulberry32 } from './utils.js'
 export interface SceneryOptions {
   seed?: number
   quality?: WorldQuality
-  /** Areas that must stay empty (ramps, spawn point, robots…). */
+  /** Areas that must stay empty (spawn point, robots…). */
   keepClear?: readonly ClearZone[]
   /** Number of trees at `high` quality. */
   treeCount?: number

@@ -72,7 +72,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'sky_high',
     name: 'Sky High',
-    description: 'Perform your first jump',
+    description: 'Jump once with Space',
     icon: '🚀',
     color: '#ff007f',
     condition: s => s.jumpsPerformed >= 1
@@ -80,7 +80,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: 'jump_master',
     name: 'Jump Master',
-    description: 'Jump 10 times',
+    description: 'Jump 10 times with Space',
     icon: '⬆️',
     color: '#00ff88',
     condition: s => s.jumpsPerformed >= 10

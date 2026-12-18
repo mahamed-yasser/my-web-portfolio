@@ -1,6 +1,6 @@
 /**
  * Single source of truth for world dimensions and layouts.
- * (Before, the car was clamped to ±200 while ramps/rings were placed up to
+ * (Before, the car was clamped to ±200 while rings were placed up to
  *  ±320, so many of them were physically unreachable.)
  */
 export const WORLD = {
@@ -12,14 +12,6 @@ export const WORLD = {
   SKY_RADIUS: 900
 } as const
 
-export interface RampPlacement {
-  x: number
-  z: number
-  color: number
-  /** Rotation around Y. The ramp climbs toward its local -Z. */
-  yaw?: number
-}
-
 export interface RingPlacement {
   x: number
   y: number
@@ -27,35 +19,29 @@ export interface RingPlacement {
   color: number
 }
 
-export const RAMP_LAYOUT: readonly RampPlacement[] = [
-  { x: 30, z: -30, color: 0x00ffff },
-  { x: -35, z: 25, color: 0xff00ff },
-  { x: 45, z: 40, color: 0x00ff88 },
-  { x: -50, z: -45, color: 0xffaa00 },
-  { x: 150, z: -120, color: 0xff00ff },
-  { x: -180, z: 140, color: 0x00ffff },
-  { x: 200, z: 160, color: 0xffaa00 },
-  { x: -220, z: -180, color: 0x00ff88 },
-  { x: 300, z: 0, color: 0xffffff },
-  { x: 0, z: -300, color: 0xff00aa }
-]
-
+/**
+ * Collectible rings: small, low (y = 2, inside the Space-jump arc and the
+ * 4-unit pickup radius from the ground) and parked on island rims / open
+ * plaza edges — never over a bridge deck or a project station. Every centre
+ * is ≥13.9 units from a bridge centreline (deck half-width 6.5) and ≥16
+ * units from a project station; scripts/verify-clearance.mjs checks this.
+ * Count stays at 14 so achievement totals and saved ring ids are unchanged.
+ */
 export const RING_LAYOUT: readonly RingPlacement[] = [
-  { x: 20, y: 8, z: -20, color: 0x00ffff },
-  { x: -25, y: 10, z: -35, color: 0xff00ff },
-  { x: 35, y: 12, z: 15, color: 0xffaa00 },
-  { x: -40, y: 9, z: 30, color: 0x00ff88 },
-  { x: 0, y: 15, z: -50, color: 0xff00aa },
-  { x: -60, y: 11, z: -10, color: 0xaa00ff },
-  { x: 55, y: 8, z: -55, color: 0x00aaff },
-  { x: 10, y: 14, z: 50, color: 0xff5500 },
-  { x: 240, y: 16, z: 220, color: 0xff00ff },
-  { x: -260, y: 18, z: -200, color: 0x00ffff },
-  { x: 320, y: 20, z: -280, color: 0xffaa00 },
-  { x: -300, y: 14, z: 320, color: 0x00ff88 },
-  { x: 180, y: 12, z: 240, color: 0xffffff },
-  { x: -220, y: 10, z: -260, color: 0xff00aa }
+  { x: 0, y: 2, z: -34, color: 0x7dd3fc },
+  { x: -38, y: 2, z: -14, color: 0x7dd3fc },
+  { x: -155, y: 2, z: -133, color: 0xa78bfa },
+  { x: -106, y: 2, z: -128, color: 0xa78bfa },
+  { x: -154, y: 2, z: -92, color: 0xa78bfa },
+  { x: 153, y: 2, z: -39, color: 0x22d3ee },
+  { x: 162, y: 2, z: -72, color: 0x22d3ee },
+  { x: -155, y: 2, z: 153, color: 0x60a5fa },
+  { x: -154, y: 2, z: 112, color: 0x60a5fa },
+  { x: 155, y: 2, z: 163, color: 0xf472b6 },
+  { x: 154, y: 2, z: 122, color: 0xf472b6 },
+  { x: 106, y: 2, z: 158, color: 0xf472b6 },
+  { x: 0, y: 2, z: 315, color: 0x34d399 },
+  { x: 34, y: 2, z: 296, color: 0x34d399 }
 ]
 
 export const TOTAL_RINGS = RING_LAYOUT.length
-
