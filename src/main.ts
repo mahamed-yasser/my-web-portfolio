@@ -911,6 +911,7 @@ function checkZones() {
     }
   }
   heroIntroElement?.toggleAttribute('hidden', activeZone !== null || heroDismissed)
+  syncPanelOverlap()
 }
 
 let lastHintText = ''
@@ -1318,18 +1319,20 @@ function updateGameHud() {
   const hud = document.getElementById('game-hud')
   const status = document.getElementById('game-status')
   const best = document.getElementById('game-best')
-  const driftToggle = document.querySelector<HTMLButtonElement>('[data-drift-toggle]')
-  const crystalToggle = document.querySelector<HTMLButtonElement>('[data-crystal-toggle]')
-  if (driftToggle) {
+  document.querySelectorAll<HTMLButtonElement>('[data-drift-toggle]').forEach(button => {
     const running = driftGame.state === 'running'
-    driftToggle.textContent = running ? t('game_drift_stop') : t('game_drift_start')
-    driftToggle.setAttribute('aria-pressed', String(running))
-  }
-  if (crystalToggle) {
+    const label = button.querySelector('[data-game-label="drift"]')
+    if (label) label.textContent = running ? t('game_drift_stop') : t('game_drift_start')
+    else button.textContent = running ? t('game_drift_stop') : t('game_drift_start')
+    button.setAttribute('aria-pressed', String(running))
+  })
+  document.querySelectorAll<HTMLButtonElement>('[data-crystal-toggle]').forEach(button => {
     const running = crystalGame.state === 'running'
-    crystalToggle.textContent = running ? t('game_crystal_stop') : t('game_crystal_start')
-    crystalToggle.setAttribute('aria-pressed', String(running))
-  }
+    const label = button.querySelector('[data-game-label="crystal"]')
+    if (label) label.textContent = running ? t('game_crystal_stop') : t('game_crystal_start')
+    else button.textContent = running ? t('game_crystal_stop') : t('game_crystal_start')
+    button.setAttribute('aria-pressed', String(running))
+  })
   if (!hud || !status) return
   const now = performance.now()
   let text = ''
@@ -1374,7 +1377,7 @@ function updateTrialHud() {
   const hud = document.getElementById('trial-hud')
   const status = document.getElementById('trial-status')
   const best = document.getElementById('trial-best')
-  const toggle = document.querySelector<HTMLButtonElement>('[data-trial-toggle]')
+  const toggles = document.querySelectorAll<HTMLButtonElement>('[data-trial-toggle]')
   const bestLabel = document.getElementById('trial-best-label')
   const bestText = timeTrial.bestTime === null ? '' : t('trial_best').replace('{time}', formatTrialTime(timeTrial.bestTime))
   if (bestText !== lastTrialBest) {
@@ -1382,11 +1385,13 @@ function updateTrialHud() {
     if (best) best.textContent = bestText
     if (bestLabel) bestLabel.textContent = bestText
   }
-  if (toggle) {
+  toggles.forEach(button => {
     const running = timeTrial.state === 'running'
-    toggle.textContent = running ? t('trial_stop') : t('trial_start')
-    toggle.setAttribute('aria-pressed', String(running))
-  }
+    const label = button.querySelector('[data-game-label="trial"]')
+    if (label) label.textContent = running ? t('trial_stop') : `${t('trial_start')} (T)`
+    else button.textContent = running ? t('trial_stop') : t('trial_start')
+    button.setAttribute('aria-pressed', String(running))
+  })
   if (!hud || !status) return
   let text = ''
   if (timeTrial.state === 'running') {
@@ -1811,7 +1816,18 @@ setTimeout(() => {
 
 // ─── Language Toggle ──────────────────────────────────────────
 
+function syncPanelOverlap() {
+  const open = activeZone !== null || pinnedZone !== null || document.getElementById('ach-panel')?.classList.contains('active')
+  document.body.classList.toggle('panel-open', !!open)
+}
+function closeGamesPanel() {
+  const panel = document.getElementById('games-panel')
+  if (panel) panel.hidden = true
+  document.body.classList.remove('games-open')
+  document.getElementById('games-btn')?.setAttribute('aria-expanded', 'false')
+}
 function revealZone(name: string) {
+  closeGamesPanel()
   window.closeZone()
   heroDismissed = true
   pinnedZone = name
@@ -1819,6 +1835,7 @@ function revealZone(name: string) {
   activeZone = name
   document.getElementById(`zone-${name}`)?.classList.add('active')
   document.querySelector('.hero-intro')?.setAttribute('hidden', '')
+  syncPanelOverlap()
 }
 document.getElementById('hero-explore')?.addEventListener('click', () => {
   heroDismissed = true
@@ -1860,19 +1877,48 @@ window.closeZone = () => {
   document.querySelectorAll<HTMLElement>('.zone-panel').forEach(p => { p.classList.remove('active'); p.inert = true; p.setAttribute('aria-hidden', 'true') })
   activeZone = null
   document.querySelector('.hero-intro')?.toggleAttribute('hidden', heroDismissed)
+  syncPanelOverlap()
 }
 
 document.querySelectorAll<HTMLButtonElement>('[data-close-zone]').forEach(button => button.addEventListener('click', () => window.closeZone()))
 const achievementsPanel = document.getElementById('ach-panel')
 const achievementsButton = document.getElementById('ach-btn')
 function toggleAchievements() {
+  closeGamesPanel()
   const open = achievementsPanel?.classList.toggle('active') ?? false
   if (achievementsPanel) { achievementsPanel.inert = !open; achievementsPanel.setAttribute('aria-hidden', String(!open)) }
   achievementsButton?.setAttribute('aria-expanded', String(open))
   if (!open && document.activeElement === document.getElementById('achievements-close')) achievementsButton?.focus()
+  syncPanelOverlap()
 }
 achievementsButton?.addEventListener('click', toggleAchievements)
 document.getElementById('achievements-close')?.addEventListener('click', toggleAchievements)
+const gamesPanel = document.getElementById('games-panel')
+const gamesButton = document.getElementById('games-btn')
+gamesButton?.addEventListener('click', () => {
+  if (!gamesPanel) return
+  const open = gamesPanel.hidden
+  if (open) {
+    window.closeZone()
+    if (achievementsPanel?.classList.contains('active')) toggleAchievements()
+  }
+  gamesPanel.hidden = !open
+  document.body.classList.toggle('games-open', open)
+  gamesButton.setAttribute('aria-expanded', String(open))
+  if (open) gamesPanel.querySelector<HTMLButtonElement>('.game-choice')?.focus()
+})
+document.getElementById('games-close')?.addEventListener('click', () => { closeGamesPanel(); gamesButton?.focus() })
+gamesPanel?.querySelector('[data-trial-toggle]')?.addEventListener('click', () => { closeGamesPanel(); toggleTimeTrial() })
+gamesPanel?.querySelector('[data-drift-toggle]')?.addEventListener('click', () => { closeGamesPanel(); toggleDriftGame() })
+gamesPanel?.querySelector('[data-crystal-toggle]')?.addEventListener('click', () => { closeGamesPanel(); toggleCrystalGame() })
+document.addEventListener('keydown', event => {
+  if (event.code === 'Escape' && gamesPanel && !gamesPanel.hidden) { closeGamesPanel(); gamesButton?.focus() }
+})
+document.addEventListener('pointerdown', event => {
+  if (!gamesPanel || gamesPanel.hidden) return
+  const target = event.target as Node
+  if (!gamesPanel.contains(target) && !gamesButton?.contains(target)) closeGamesPanel()
+})
 const classicAvatar = document.getElementById('classic-avatar') as HTMLImageElement | null
 classicAvatar?.addEventListener('error', () => { classicAvatar.src = avatarFallback() }, { once: true })
 

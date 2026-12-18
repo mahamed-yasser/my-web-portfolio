@@ -180,9 +180,10 @@ const CHECKPOINTS: readonly CityCheckpoint[] = [
 
 function buildBoostPads(): CityBoostPad[] {
   const pads: CityBoostPad[] = []
+  // Flat pads sit in a side lane, never in the middle of the bridge.
   const onSegment = (s: BridgeSegment, t: number): CityBoostPad => ({
-    x: s.a.x + (s.b.x - s.a.x) * t,
-    z: s.a.z + (s.b.z - s.a.z) * t,
+    x: s.a.x + (s.b.x - s.a.x) * t + s.dir.z * 3.4,
+    z: s.a.z + (s.b.z - s.a.z) * t - s.dir.x * 3.4,
     radius: 5.5,
     yaw: Math.atan2(s.dir.x, s.dir.z)
   })

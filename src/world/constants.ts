@@ -28,33 +28,34 @@ export interface RingPlacement {
 }
 
 export const RAMP_LAYOUT: readonly RampPlacement[] = [
-  { x: 30, z: -30, color: 0x00ffff },
-  { x: -35, z: 25, color: 0xff00ff },
-  { x: 45, z: 40, color: 0x00ff88 },
-  { x: -50, z: -45, color: 0xffaa00 },
-  { x: 150, z: -120, color: 0xff00ff },
-  { x: -180, z: 140, color: 0x00ffff },
-  { x: 200, z: 160, color: 0xffaa00 },
-  { x: -220, z: -180, color: 0x00ff88 },
-  { x: 300, z: 0, color: 0xffffff },
-  { x: 0, z: -300, color: 0xff00aa }
+  // One optional jump ramp on the outer rim of each island, facing outward.
+  // Centres are >26 units from every bridge centreline (deck half-width 6.5),
+  // so no ramp ever sits in or blocks a driving route.
+  { x: 0, z: -34, color: 0x7dd3fc, yaw: 0 },
+  { x: -155, z: -133, color: 0xa78bfa, yaw: 0.835 },
+  { x: 153, z: -39, color: 0x22d3ee, yaw: -0.785 },
+  { x: -155, z: 153, color: 0x60a5fa, yaw: 2.307 },
+  { x: 155, z: 163, color: 0xf472b6, yaw: -2.307 },
+  { x: 0, z: 315, color: 0x34d399, yaw: Math.PI }
 ]
 
 export const RING_LAYOUT: readonly RingPlacement[] = [
-  { x: 20, y: 8, z: -20, color: 0x00ffff },
-  { x: -25, y: 10, z: -35, color: 0xff00ff },
-  { x: 35, y: 12, z: 15, color: 0xffaa00 },
-  { x: -40, y: 9, z: 30, color: 0x00ff88 },
-  { x: 0, y: 15, z: -50, color: 0xff00aa },
-  { x: -60, y: 11, z: -10, color: 0xaa00ff },
-  { x: 55, y: 8, z: -55, color: 0x00aaff },
-  { x: 10, y: 14, z: 50, color: 0xff5500 },
-  { x: 240, y: 16, z: 220, color: 0xff00ff },
-  { x: -260, y: 18, z: -200, color: 0x00ffff },
-  { x: 320, y: 20, z: -280, color: 0xffaa00 },
-  { x: -300, y: 14, z: 320, color: 0x00ff88 },
-  { x: 180, y: 12, z: 240, color: 0xffffff },
-  { x: -220, y: 10, z: -260, color: 0xff00aa }
+  // Six rings beyond the island-rim jump ramps, then reachable rings over
+  // island plazas and bridge approaches (never physical obstacles).
+  { x: 0, y: 9, z: -48, color: 0x7dd3fc },
+  { x: -166, y: 10, z: -143, color: 0xa78bfa },
+  { x: 164, y: 10, z: -28, color: 0x22d3ee },
+  { x: -166, y: 10, z: 163, color: 0x60a5fa },
+  { x: 166, y: 10, z: 173, color: 0xf472b6 },
+  { x: 0, y: 10, z: 329, color: 0x34d399 },
+  { x: -130, y: 11, z: -110, color: 0xa78bfa },
+  { x: 120, y: 12, z: -72, color: 0x22d3ee },
+  { x: -130, y: 11, z: 130, color: 0x60a5fa },
+  { x: 130, y: 11, z: 140, color: 0xf472b6 },
+  { x: 0, y: 12, z: 280, color: 0x34d399 },
+  { x: -62, y: 10, z: -53, color: 0xaa00ff },
+  { x: 62, y: 10, z: 70, color: 0xffaa00 },
+  { x: 0, y: 10, z: 150, color: 0x00ff88 }
 ]
 
 export const TOTAL_RINGS = RING_LAYOUT.length
