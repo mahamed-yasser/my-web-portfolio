@@ -15,22 +15,6 @@ export interface CarControls {
   steering?: number
 }
 
-/** Result of sampling a drivable surface (ramp) at a world X/Z position. */
-export interface RampSample {
-  /** Surface height (world Y) at the sampled point. */
-  height: number
-  /** Slope angle in radians. */
-  slope: number
-  /** Unit vector (XZ plane) pointing uphill. */
-  uphillX: number
-  uphillZ: number
-}
-
-/** Anything the car can drive on. NeonRamp implements this. */
-export interface RampSurface {
-  sample(x: number, z: number): RampSample | null
-}
-
 export interface Disposable {
   dispose(): void
 }

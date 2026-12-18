@@ -13,7 +13,6 @@ import { TimeTrial, formatTrialTime } from './world/time-trial.js'
 import { SoundEffects } from './world/sound-effects.js'
 import type { Spaceship } from './world/spaceships.js'
 import type { MiniGameField, NeonRing } from './world/minigames.js'
-import type { RampSurface } from './world/types.js'
 import type { SectionName } from './ui/phase-three.js'
 
 declare global {
@@ -161,12 +160,12 @@ function makeZoneLabel(name: keyof typeof zoneLabelKeys, color: number) {
 // All five zone markers share identical mesh geometry and neutral materials.
 // Reuse them rather than allocating duplicates during world startup.
 const zoneMarkerResources = {
-  baseGeometry: new THREE.CylinderGeometry(2.8, 3.2, 0.7, 8),
+  baseGeometry: new THREE.CylinderGeometry(2.0, 2.3, 0.55, 8),
   baseMaterial: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.85 }),
-  ringGeometry: new THREE.TorusGeometry(3.2, 0.12, 12, 32),
-  pillarGeometry: new THREE.CylinderGeometry(0.28, 0.28, 4.5, 8),
+  ringGeometry: new THREE.TorusGeometry(2.4, 0.09, 12, 32),
+  pillarGeometry: new THREE.CylinderGeometry(0.18, 0.18, 3.4, 8),
   pillarMaterial: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.32, metalness: 0.68 }),
-  signGeometry: new THREE.BoxGeometry(4.5, 2.2, 0.35)
+  signGeometry: new THREE.BoxGeometry(3.4, 1.7, 0.28)
 }
 
 function createZoneMarker(x: number, z: number, color: number, name: keyof typeof zoneLabelKeys, radius = 18): THREE.Group {
@@ -174,7 +173,7 @@ function createZoneMarker(x: number, z: number, color: number, name: keyof typeo
 
   // Base platform
   const base = new THREE.Mesh(zoneMarkerResources.baseGeometry, zoneMarkerResources.baseMaterial)
-  base.position.y = 0.35
+  base.position.y = 0.28
   base.castShadow = true
   base.receiveShadow = true
   group.add(base)
@@ -183,7 +182,7 @@ function createZoneMarker(x: number, z: number, color: number, name: keyof typeo
   const ringMat = new THREE.MeshStandardMaterial({
     color: color,
     emissive: color,
-    emissiveIntensity: 4
+    emissiveIntensity: 2.2
   })
   const ring = new THREE.Mesh(zoneMarkerResources.ringGeometry, ringMat)
   ring.rotation.x = Math.PI / 2
@@ -192,7 +191,7 @@ function createZoneMarker(x: number, z: number, color: number, name: keyof typeo
 
   // Pillar
   const pillar = new THREE.Mesh(zoneMarkerResources.pillarGeometry, zoneMarkerResources.pillarMaterial)
-  pillar.position.y = 2.6
+  pillar.position.y = 2.0
   pillar.castShadow = true
   group.add(pillar)
 
@@ -206,13 +205,13 @@ function createZoneMarker(x: number, z: number, color: number, name: keyof typeo
     map: label.texture
   })
   const sign = new THREE.Mesh(zoneMarkerResources.signGeometry, signMat)
-  sign.position.y = 5.2
+  sign.position.y = 4.4
   sign.castShadow = true
   group.add(sign)
 
   // Point light
-  const pointLight = new THREE.PointLight(color, 1.1, 15)
-  pointLight.position.y = 5.2
+  const pointLight = new THREE.PointLight(color, 0.7, 12)
+  pointLight.position.y = 4.4
   group.add(pointLight)
 
   group.position.set(x, 0, z)
@@ -356,7 +355,6 @@ function initializeClassicScrollPolish() {
 // These secondary world systems are loaded after the first interactive frame.
 // The driving scene, project stations, and zone controls remain available first.
 let ships: Spaceship[] = []
-let ramps: RampSurface[] = []
 let rings: NeonRing[] = []
 let ringsField: MiniGameField | undefined
 const yieldToNextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
@@ -372,7 +370,6 @@ async function initializeSecondaryWorldSystems() {
 
     const miniGameModule = await import('./world/minigames.js')
     const miniGames = miniGameModule.createMiniGameElements(scene)
-    ramps = miniGames.ramps
     rings = miniGames.rings
     ringsField = miniGames.field
   } catch (error) {
@@ -1733,7 +1730,6 @@ function animate() {
     if (timeTrial.state === 'running') handleTrialEvents(timeTrial.recordRing(performance.now()))
   })
   updateCityGameplay(performance.now())
-  car.handleRampCollisions(ramps, delta)
   updateCamera(delta)
   checkZones()
   updateInteractionHint()

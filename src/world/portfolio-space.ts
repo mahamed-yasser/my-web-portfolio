@@ -55,9 +55,9 @@ export class ProjectStations {
   private readonly platformInstances: THREE.InstancedMesh
 
   constructor(scene: THREE.Scene, projects: readonly PortfolioProject[], titleFor: (index: number) => string) {
-    const platformGeometry = new THREE.CylinderGeometry(3.6, 4.2, 0.9, 12)
-    const ringGeometry = new THREE.TorusGeometry(4.5, 0.12, 8, 36)
-    const coreGeometry = new THREE.CylinderGeometry(1.1, 1.8, 2.5, 8)
+    const platformGeometry = new THREE.CylinderGeometry(3.1, 3.6, 0.7, 12)
+    const ringGeometry = new THREE.TorusGeometry(3.9, 0.09, 8, 36)
+    const coreGeometry = new THREE.CylinderGeometry(0.85, 1.4, 2.0, 8)
     const platformMaterial = new THREE.MeshStandardMaterial({ color: 0x11172d, metalness: 0.82, roughness: 0.28 })
     this.platformInstances = new THREE.InstancedMesh(platformGeometry, platformMaterial, projects.length)
     this.platformInstances.receiveShadow = true
@@ -67,7 +67,7 @@ export class ProjectStations {
       const color = STATION_COLORS[index % STATION_COLORS.length]
       const root = new THREE.Group()
       const [x, z] = STATION_POSITIONS[index % STATION_POSITIONS.length]
-      platformTransform.position.set(x, 0.45, z)
+      platformTransform.position.set(x, 0.35, z)
       platformTransform.updateMatrix()
       this.platformInstances.setMatrixAt(index, platformTransform.matrix)
 
@@ -80,15 +80,20 @@ export class ProjectStations {
 
       const coreMaterial = new THREE.MeshStandardMaterial({ color: 0x18233b, emissive: color, emissiveIntensity: 0.35, metalness: 0.8, roughness: 0.22 })
       const core = new THREE.Mesh(coreGeometry, coreMaterial)
-      core.position.y = 2.1
+      core.position.y = 1.7
       core.castShadow = true
       core.userData.projectIndex = index
       root.add(core)
 
       const labelData = makeLabelTexture(titleFor(index), color)
       const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelData.texture, transparent: true, depthWrite: false }))
-      label.scale.set(9.8, 2.45, 1)
-      label.position.y = 5.7
+      // Small, high and offset outward from the projects centre, so the
+      // sign never sits in front of the chase camera at the station.
+      label.scale.set(6.8, 1.7, 1)
+      const outX = x - 120
+      const outZ = z + 72
+      const outLen = Math.hypot(outX, outZ) || 1
+      label.position.set((outX / outLen) * 3.4, 7.4, (outZ / outLen) * 3.4)
       label.userData.projectIndex = index
       root.add(label)
 
@@ -139,7 +144,7 @@ export class ProjectStations {
       station.ring.rotation.z = time * 0.18 + station.index * 0.45
       const active = station.index === this.selected || station.index === this.hovered
       station.core.material.emissiveIntensity = active ? 0.72 : 0.22 + Math.sin(time * 1.4 + station.index) * 0.04
-      station.label.position.y = station.baseLabelY + Math.sin(time * 1.1 + station.index) * 0.14
+      station.label.position.y = station.baseLabelY + Math.sin(time * 1.1 + station.index) * 0.1
     }
   }
 

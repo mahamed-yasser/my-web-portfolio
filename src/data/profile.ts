@@ -136,7 +136,7 @@ export const profile: Profile = {
       description: 'Arabic learning platform demo/prototype with courses, lessons, exams, a forum and an admin view.',
       longDescription: 'A demo/prototype, not a production service: the static front end covers dashboards, courses, lessons, exams and a forum, and an optional local Node.js/SQLite server prototype handles accounts, sessions, server-scored exams and forum moderation.',
       techStack: ['JavaScript', 'HTML', 'CSS', 'Node.js', 'SQLite'],
-      image: '/work/academy.jpg',
+      image: '/work/academy.svg',
       githubUrl: 'https://github.com/mahamed-yasser/platform',
       featured: true
     },
@@ -166,7 +166,7 @@ export const profile: Profile = {
       description: 'Node.js and SQLite local demo for inventory, orders and reorder lists, using fictional data.',
       longDescription: 'A local business-app demo built with Node.js and SQLite for tracking inventory, orders and reorder lists for a small shop. It uses fictional data, runs locally and includes automated tests.',
       techStack: ['Node.js', 'SQLite', 'JavaScript', 'Tests'],
-      image: 'https://raw.githubusercontent.com/mahamed-yasser/stockflow/main/docs/02-dashboard.png',
+      image: '/work/stockflow.svg',
       githubUrl: 'https://github.com/mahamed-yasser/stockflow',
       featured: true
     }

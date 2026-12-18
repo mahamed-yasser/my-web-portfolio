@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="Catalog Export Tool terminal writing CSV and Excel files">
+  <title>Catalog Export Tool — Python CLI: product listing → clean CSV &amp; Excel</title>
+  <desc>Terminal exporting a paginated product catalog to clean CSV and Excel files.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1a33"/><stop offset="1" stop-color="#050e1f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#7dd3fc" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="540" fill="url(#bg)"/>
+  <rect width="960" height="540" fill="url(#grid)"/>
+  <circle cx="880" cy="30" r="300" fill="url(#glow)"/>
+  <circle cx="50" cy="545" r="240" fill="url(#glow)" opacity="0.55"/>
+  <rect x="48" y="32" width="7" height="50" rx="3.5" fill="#f0a50b"/>
+  <text x="72" y="74" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="46" font-weight="800" fill="#f1f5f9" text-anchor="start">Catalog Export Tool</text>
+  <text x="74" y="108" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="21" font-weight="500" fill="#9db8d6" text-anchor="start">Python CLI: product listing → clean CSV &amp; Excel</text>
+  <rect x="826" y="38" width="86" height="38" rx="19" fill="#0e2a47" stroke="#67e8f9" stroke-width="1.5"/><text x="869.0" y="63" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="17" font-weight="800" fill="#67e8f9" text-anchor="middle" letter-spacing="2">DEMO</text>
+  <rect x="48" y="128" width="864" height="364" rx="18" fill="#0c1e36" stroke="#21456e" stroke-width="1.5"/>
+  <circle cx="78" cy="150" r="7" fill="#e94560"/><circle cx="104" cy="150" r="7" fill="#fbbf24"/><circle cx="130" cy="150" r="7" fill="#34d399"/>
+  <rect x="156" y="134" width="430" height="32" rx="16" fill="#0a1c33" stroke="#1b3a5c" stroke-width="1"/>
+  <text x="176" y="156" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="18" font-weight="500" fill="#64748b" text-anchor="start">terminal — catalog-export</text>
+  <line x1="48" y1="172" x2="912" y2="172" stroke="#1b3a5c" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="72" y="192" width="470" height="280" rx="14" fill="#071426" stroke="#21456e" stroke-width="1"/><text x="96" y="240" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="21" font-weight="600" fill="#67e8f9" text-anchor="start">$ catalog-export --pages 12</text><text x="96" y="278" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="21" font-weight="600" fill="#34d399" text-anchor="start">✓ robots.txt checked</text><text x="96" y="316" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="21" font-weight="600" fill="#34d399" text-anchor="start">✓ 240 products read</text><text x="96" y="354" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="21" font-weight="600" fill="#34d399" text-anchor="start">✓ retries with polite delays</text><text x="96" y="392" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="21" font-weight="600" fill="#fbbf24" text-anchor="start">→ catalog.csv</text><text x="96" y="430" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="21" font-weight="600" fill="#fbbf24" text-anchor="start">→ catalog.xlsx</text><text x="96" y="468" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="21" font-weight="600" fill="#67e8f9" text-anchor="start">$ █</text><path d="M558 322 h40 m0 0 l-13 -11 m13 11 l-13 11" fill="none" stroke="#fbbf24" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="616" y="222" width="272" height="100" rx="14" fill="#10263f" stroke="#21456e" stroke-width="1"/><rect x="640" y="244" width="44" height="56" rx="8" fill="#14304f" stroke="#34d399" stroke-width="2"/><text x="662" y="280" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="26" font-weight="800" fill="#34d399" text-anchor="middle">↓</text><text x="702" y="268" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="23" font-weight="800" fill="#f1f5f9" text-anchor="start">catalog.csv</text><text x="702" y="296" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="18" font-weight="500" fill="#9db8d6" text-anchor="start">240 rows · clean</text><rect x="616" y="340" width="272" height="100" rx="14" fill="#10263f" stroke="#21456e" stroke-width="1"/><rect x="640" y="362" width="44" height="56" rx="8" fill="#14304f" stroke="#67e8f9" stroke-width="2"/><text x="662" y="398" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="26" font-weight="800" fill="#67e8f9" text-anchor="middle">↓</text><text x="702" y="386" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="23" font-weight="800" fill="#f1f5f9" text-anchor="start">catalog.xlsx</text><text x="702" y="414" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="18" font-weight="500" fill="#9db8d6" text-anchor="start">formatted sheet</text><text x="616" y="462" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="19" font-weight="700" fill="#a78bfa" text-anchor="start">13 automated tests</text>
+</svg>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="SRT Toolkit terminal: fix, shift, sync, merge, convert and batch subtitle commands with Arabic and English cues">
-  <title>SRT Toolkit — Python CLI for SRT/VTT subtitles</title>
-  <desc>Terminal showing srt fix, shift, sync, merge, convert to VTT and batch commands, beside timed Arabic and English subtitle cues.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="SRT Toolkit terminal with subtitle commands beside Arabic and English cues">
+  <title>SRT Toolkit — Python CLI for SRT / VTT subtitles · Arabic-friendly</title>
+  <desc>Terminal running srt fix, shift, convert and batch commands next to timed Arabic and English subtitle cues.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0a1a33"/><stop offset="1" stop-color="#050e1f"/>
@@ -16,47 +16,16 @@
   </defs>
   <rect width="960" height="540" fill="url(#bg)"/>
   <rect width="960" height="540" fill="url(#grid)"/>
-  <circle cx="880" cy="40" r="300" fill="url(#glow)"/>
-  <circle cx="60" cy="540" r="240" fill="url(#glow)" opacity="0.55"/>
-  <rect x="48" y="34" width="7" height="46" rx="3.5" fill="#f5b942"/>
-  <text x="72" y="74" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="54" font-weight="800" letter-spacing="-1" fill="#f1f7ff">SRT Toolkit</text>
-  <circle cx="417" cy="60" r="5" fill="#22d3ee"/>
-  <text x="435" y="69" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="26" font-weight="600" fill="#9db8d6">Arabic-friendly</text>
-  <rect x="716" y="34" width="196" height="46" rx="23" fill="#0b2a44" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="1.5"/>
-  <text x="814.0" y="65" text-anchor="middle" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="23" font-weight="700" letter-spacing="2" fill="#22d3ee">PYTHON CLI</text>
-  <rect x="48" y="108" width="864" height="392" rx="20" fill="#000000" opacity="0.35"/>
-  <rect x="48" y="100" width="864" height="392" rx="20" fill="#08182f" stroke="#1d4468" stroke-width="2"/>
-  <circle cx="84" cy="127" r="9" fill="#f87171"/>
-  <circle cx="116" cy="127" r="9" fill="#f5b942"/>
-  <circle cx="148" cy="127" r="9" fill="#34d399"/>
-  <text x="178" y="136" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="24" fill="#9db8d6">mahamed@studio: ~/subtitles</text>
-  <text x="876" y="136" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="24" font-weight="700" fill="#f5b942">film.srt</text>
-  <line x1="48" y1="154" x2="912" y2="154" stroke="#1d4468" stroke-width="1.5"/>
-  <line x1="586" y1="178" x2="586" y2="428" stroke="#1d4468" stroke-width="1.5" stroke-dasharray="3 6"/>
-  <text x="84" y="204" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="25" xml:space="preserve"><tspan fill="#f5b942" font-weight="700">$</tspan><tspan fill="#f1f7ff"> srt </tspan><tspan fill="#22d3ee" font-weight="700">fix</tspan><tspan fill="#c9def5"> film.srt</tspan></text>
-  <text x="560" y="204" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="26" font-weight="700" fill="#34d399">✓</text>
-  <text x="84" y="246" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="25" xml:space="preserve"><tspan fill="#f5b942" font-weight="700">$</tspan><tspan fill="#f1f7ff"> srt </tspan><tspan fill="#22d3ee" font-weight="700">shift</tspan><tspan fill="#c9def5"> film.srt +1.5s</tspan></text>
-  <text x="560" y="246" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="26" font-weight="700" fill="#34d399">✓</text>
-  <text x="84" y="288" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="25" xml:space="preserve"><tspan fill="#f5b942" font-weight="700">$</tspan><tspan fill="#f1f7ff"> srt </tspan><tspan fill="#22d3ee" font-weight="700">sync</tspan><tspan fill="#c9def5"> film.srt --fps 25</tspan></text>
-  <text x="560" y="288" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="26" font-weight="700" fill="#34d399">✓</text>
-  <text x="84" y="330" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="25" xml:space="preserve"><tspan fill="#f5b942" font-weight="700">$</tspan><tspan fill="#f1f7ff"> srt </tspan><tspan fill="#22d3ee" font-weight="700">merge</tspan><tspan fill="#c9def5"> part1.srt part2.srt</tspan></text>
-  <text x="560" y="330" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="26" font-weight="700" fill="#34d399">✓</text>
-  <text x="84" y="372" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="25" xml:space="preserve"><tspan fill="#f5b942" font-weight="700">$</tspan><tspan fill="#f1f7ff"> srt </tspan><tspan fill="#22d3ee" font-weight="700">convert</tspan><tspan fill="#c9def5"> film.srt --vtt</tspan></text>
-  <text x="560" y="372" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="26" font-weight="700" fill="#34d399">✓</text>
-  <text x="84" y="414" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="25" xml:space="preserve"><tspan fill="#f5b942" font-weight="700">$</tspan><tspan fill="#f1f7ff"> srt </tspan><tspan fill="#22d3ee" font-weight="700">batch</tspan><tspan fill="#c9def5"> ./subs --fix</tspan></text>
-  <text x="560" y="414" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="26" font-weight="700" fill="#34d399">✓</text>
-  <text x="610" y="190" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="3" fill="#5f7ea3">SUBTITLE CUES</text>
-  <rect x="610" y="204" width="278" height="102" rx="14" fill="#0d2547" stroke="#1d4468" stroke-width="1.5"/>
-  <rect x="610" y="204" width="6" height="102" rx="3" fill="#f5b942"/>
-  <text x="632" y="236" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="20" font-weight="700" fill="#f5b942">01:12,400 → 01:15,900</text>
-  <text x="749" y="270" text-anchor="middle" direction="rtl" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="28" font-weight="700" fill="#f1f7ff">الترجمة متزامنة</text>
-  <text x="749" y="296" text-anchor="middle" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="22" fill="#9db8d6">Perfectly in sync.</text>
-  <rect x="610" y="318" width="278" height="102" rx="14" fill="#0d2547" stroke="#1d4468" stroke-width="1.5"/>
-  <rect x="610" y="318" width="6" height="102" rx="3" fill="#22d3ee"/>
-  <text x="632" y="350" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="20" font-weight="700" fill="#f5b942">01:16,100 → 01:19,500</text>
-  <text x="749" y="384" text-anchor="middle" direction="rtl" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="28" font-weight="700" fill="#f1f7ff">جاهزة للنشر الآن</text>
-  <text x="749" y="410" text-anchor="middle" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="22" fill="#9db8d6">Ready to publish.</text>
-  <line x1="84" y1="446" x2="876" y2="446" stroke="#1d4468" stroke-width="1.5"/>
-  <text x="84" y="478" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="25" xml:space="preserve"><tspan fill="#34d399" font-weight="700">✓</tspan><tspan fill="#f1f7ff"> 248 cues fixed · 0 overlaps</tspan></text>
-  <text x="876" y="478" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="25" font-weight="700" xml:space="preserve"><tspan fill="#22d3ee">SRT</tspan><tspan fill="#9db8d6"> → </tspan><tspan fill="#f5b942">VTT</tspan></text>
+  <circle cx="880" cy="30" r="300" fill="url(#glow)"/>
+  <circle cx="50" cy="545" r="240" fill="url(#glow)" opacity="0.55"/>
+  <rect x="48" y="32" width="7" height="50" rx="3.5" fill="#f0a50b"/>
+  <text x="72" y="74" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="46" font-weight="800" fill="#f1f5f9" text-anchor="start">SRT Toolkit</text>
+  <text x="74" y="108" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="21" font-weight="500" fill="#9db8d6" text-anchor="start">Python CLI for SRT / VTT subtitles · Arabic-friendly</text>
+  <rect x="780" y="38" width="132" height="38" rx="19" fill="#0e2a47" stroke="#fbbf24" stroke-width="1.5"/><text x="846.0" y="63" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="17" font-weight="800" fill="#fbbf24" text-anchor="middle" letter-spacing="2">FLAGSHIP</text>
+  <rect x="48" y="128" width="864" height="364" rx="18" fill="#0c1e36" stroke="#21456e" stroke-width="1.5"/>
+  <circle cx="78" cy="150" r="7" fill="#e94560"/><circle cx="104" cy="150" r="7" fill="#fbbf24"/><circle cx="130" cy="150" r="7" fill="#34d399"/>
+  <rect x="156" y="134" width="430" height="32" rx="16" fill="#0a1c33" stroke="#1b3a5c" stroke-width="1"/>
+  <text x="176" y="156" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="18" font-weight="500" fill="#64748b" text-anchor="start">terminal — srt-toolkit</text>
+  <line x1="48" y1="172" x2="912" y2="172" stroke="#1b3a5c" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="72" y="192" width="496" height="280" rx="14" fill="#071426" stroke="#21456e" stroke-width="1"/><text x="96" y="234" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#67e8f9" text-anchor="start">$ srt fix lesson.srt</text><text x="96" y="265" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#34d399" text-anchor="start">✓ 3 cues repaired</text><text x="96" y="296" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#67e8f9" text-anchor="start">$ srt shift +1.5s lesson.srt</text><text x="96" y="327" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#34d399" text-anchor="start">✓ timings shifted</text><text x="96" y="358" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#67e8f9" text-anchor="start">$ srt convert lesson.srt --to vtt</text><text x="96" y="389" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#34d399" text-anchor="start">✓ lesson.vtt written</text><text x="96" y="420" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#67e8f9" text-anchor="start">$ srt batch ./subs --clean</text><text x="96" y="451" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="20" font-weight="600" fill="#34d399" text-anchor="start">✓ 24 files processed</text><rect x="588" y="192" width="300" height="280" rx="14" fill="#10263f" stroke="#21456e" stroke-width="1"/><text x="612" y="230" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="23" font-weight="800" fill="#f1f5f9" text-anchor="start">Subtitle cues</text><rect x="612" y="248" width="252" height="62" rx="10" fill="#0e2a47" stroke="#21456e" stroke-width="1"/><text x="628" y="272" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#64748b" text-anchor="start">00:00:04,200</text><text x="848" y="274" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="19" font-weight="600" fill="#67e8f9" text-anchor="end">أهلًا بعودتك</text><text x="628" y="298" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="19" font-weight="600" fill="#f1f5f9" text-anchor="start">Welcome back</text><rect x="612" y="320" width="252" height="62" rx="10" fill="#14304f" stroke="#f0a50b" stroke-width="2"/><text x="628" y="344" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#fbbf24" text-anchor="start">00:00:07,800</text><text x="848" y="346" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="19" font-weight="600" fill="#67e8f9" text-anchor="end">لنبدأ الدرس</text><text x="628" y="370" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="19" font-weight="600" fill="#f1f5f9" text-anchor="start">Let&#x27;s begin</text><rect x="612" y="392" width="252" height="62" rx="10" fill="#0e2a47" stroke="#21456e" stroke-width="1"/><text x="628" y="416" font-family="ui-monospace, 'DejaVu Sans Mono', Consolas, monospace" font-size="16" font-weight="600" fill="#64748b" text-anchor="start">00:00:11,400</text><text x="848" y="418" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="19" font-weight="600" fill="#67e8f9" text-anchor="end">افتح دفترك</text><text x="628" y="442" font-family="'Segoe UI', system-ui, -apple-system, Arial, sans-serif" font-size="19" font-weight="600" fill="#f1f5f9" text-anchor="start">Open your notebook</text>
 </svg>

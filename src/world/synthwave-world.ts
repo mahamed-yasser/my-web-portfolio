@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { ClearZone, Collider } from './types.js'
-import { RAMP_LAYOUT, WORLD } from './constants.js'
+import { WORLD } from './constants.js'
 import { clamp, createGlowSprite, disposeObject, hashString, mulberry32 } from './utils.js'
 
 // ─────────────────────────────────────────────────────────────
@@ -21,7 +21,7 @@ export interface WorldOptions {
   shadows?: boolean
   camera?: THREE.PerspectiveCamera
   renderer?: THREE.WebGLRenderer
-  /** Areas that procedural props (rocks) must avoid. Defaults to spawn + ramps. */
+  /** Areas that procedural props (rocks) must avoid. Defaults to the spawn. */
   keepClear?: readonly ClearZone[]
   /** Floating-archipelago mode: no solid ground/grid/sun disc/rocks, so island
    *  undersides, light waterfalls and the cloud sea below stay visible.
@@ -29,9 +29,9 @@ export interface WorldOptions {
   floating?: boolean
 }
 
-/** Spawn point + every ramp – nothing procedural should block these. */
+/** Spawn point – nothing procedural should block it. */
 export function getDefaultClearZones(): ClearZone[] {
-  return [{ x: 0, z: 0, r: 20 }, ...RAMP_LAYOUT.map(r => ({ x: r.x, z: r.z, r: 14 }))]
+  return [{ x: 0, z: 0, r: 20 }]
 }
 
 // ─────────────────────────────────────────────────────────────

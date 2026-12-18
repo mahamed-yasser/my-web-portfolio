@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import type { Collider } from './types.js'
-import { RAMP_LAYOUT } from './constants.js'
 import { clamp, createGlowSprite, disposeObject, getGlowTexture, mulberry32 } from './utils.js'
 
 /**
@@ -20,14 +19,17 @@ import { clamp, createGlowSprite, disposeObject, getGlowTexture, mulberry32 } fr
  * approaches; the "curve" of a bridge lives only in its side rails, hanging
  * pylons and edge crystals. No buildings, no window towers anywhere.
  *
- * Landmarks: project holograms floating around (never over) the four project
- * stations, an automation glass dome + sweeping radar, a giant knowledge
+ * Landmarks: small project signs floating at the diagonals (never over) the
+ * four project stations, an automation glass dome + sweeping radar, a giant knowledge
  * tree for skills, a floating cinema screen with searchlights for video, and
  * an orbital ring around a levitating crystal for contact. Aurora bands,
  * stars, a ringed moon, a cloud sea far below, drones, sky-skiffs and
  * sky-whales / sail-boats fill the sky without ever blocking the driving
- * plane. Checkpoint gates (6) and boost pads keep their historical
- * coordinates.
+ * plane. Checkpoint markers (6) are flat ground rings with slim side pillars, and
+ * boost pads are flat side-lane decals — nothing tall sits on a route.
+ * Scatter decoration is rim-only: every crystal/tree/rock/shroom centre is
+ * ≥12 units from a bridge centreline and ≥18.5 from a project station
+ * (checked by scripts/verify-clearance.mjs against `decorationPositions`).
  *
  * Performance: static geometry is merged into four vertex-coloured batches
  * (rock / deck / additive glow / solid glow); everything repetitive is
@@ -157,6 +159,23 @@ function buildBridgeNetwork(): { spokes: BridgeSegment[]; loop: BridgeSegment[];
 
 const BRIDGES = buildBridgeNetwork()
 
+/** Bridge centreline segments (spokes + ring), exported for clearance checks. */
+export const BRIDGE_SEGMENTS: readonly { a: Vec2; b: Vec2 }[] =
+  BRIDGES.all.map(s => ({ a: s.a, b: s.b }))
+
+/** Project station centres, exported for clearance checks. */
+export const PROJECT_STATION_POSITIONS: readonly Vec2[] = PROJECT_STATIONS
+
+/** One placed decoration footprint, recorded for clearance verification. */
+export interface DecorationPosition {
+  kind: 'crystal' | 'tree' | 'rock' | 'shroom' | 'centre-stone'
+    | 'arch-pillar' | 'checkpoint-pillar' | 'hologram-pedestal'
+  x: number
+  z: number
+  /** Approximate footprint radius of the visual. */
+  radius: number
+}
+
 function distanceToSegment(px: number, pz: number, s: BridgeSegment): number {
   const t = clamp(((px - s.a.x) * s.dir.x + (pz - s.a.z) * s.dir.z) / s.length, 0, 1)
   const cx = s.a.x + s.dir.x * s.length * t
@@ -180,11 +199,13 @@ const CHECKPOINTS: readonly CityCheckpoint[] = [
 
 function buildBoostPads(): CityBoostPad[] {
   const pads: CityBoostPad[] = []
-  // Flat pads sit in a side lane, never in the middle of the bridge.
+  // Flat pads sit in a side lane (centre 4.2 off the centreline, decal
+  // 3.4 wide → spans 2.5…5.9, inside the 6.5 deck half-width), never in
+  // the middle of the bridge and never raised like an obstacle.
   const onSegment = (s: BridgeSegment, t: number): CityBoostPad => ({
-    x: s.a.x + (s.b.x - s.a.x) * t + s.dir.z * 3.4,
-    z: s.a.z + (s.b.z - s.a.z) * t - s.dir.x * 3.4,
-    radius: 5.5,
+    x: s.a.x + (s.b.x - s.a.x) * t + s.dir.z * 4.2,
+    z: s.a.z + (s.b.z - s.a.z) * t - s.dir.x * 4.2,
+    radius: 4,
     yaw: Math.atan2(s.dir.x, s.dir.z)
   })
   // One pad outbound on every spoke; the long contact spoke gets a second.
@@ -257,7 +278,7 @@ export interface DriftArena { x: number; z: number; radius: number }
 /**
  * Open drift circle on the central island, east of the hub between the
  * projects and video spokes. Clear of the hub platform (r≈16), every bridge
- * deck, the start checkpoint (r=14 at origin), ramps and boost pads.
+ * deck, the start checkpoint (r=14 at origin) and boost pads.
  */
 export const DRIFT_ARENA: DriftArena = { x: 27, z: 4.5, radius: 9.5 }
 
@@ -294,7 +315,7 @@ function buildCrystalHuntSpots(): CrystalHuntSpot[] {
   }
   // One on the central island's west rim, between automation/skills spokes.
   spots.push({ x: -34, z: 0, color: 0x7dd3fc })
-  // Six on bridge decks, near the edge (offset 4.2 < deck half-width 6.5),
+  // Six on bridge decks, at the edge (offset 5.1 < deck half-width 6.5),
   // at t values that keep them clear of the boost pads (spokes .45/.75,
   // ring .5).
   const spoke = (id: CityDistrict['id']): BridgeSegment =>
@@ -302,12 +323,12 @@ function buildCrystalHuntSpots(): CrystalHuntSpot[] {
   const loopLeg = (from: CityDistrict['id']): BridgeSegment =>
     BRIDGES.loop[LOOP_ORDER.indexOf(from)]
   const bridgeSpots: Array<[BridgeSegment, number, number]> = [
-    [spoke('projects'), 0.62, 4.2],
-    [spoke('skills'), 0.35, -4.2],
-    [spoke('contact'), 0.6, 4.2],
-    [loopLeg('automation'), 0.32, 4.2],
-    [loopLeg('video'), 0.68, -4.2],
-    [loopLeg('skills'), 0.4, 4.2]
+    [spoke('projects'), 0.62, 5.1],
+    [spoke('skills'), 0.35, -5.1],
+    [spoke('contact'), 0.6, 5.1],
+    [loopLeg('automation'), 0.32, 5.1],
+    [loopLeg('video'), 0.68, -5.1],
+    [loopLeg('skills'), 0.4, 5.1]
   ]
   for (const [segment, t, side] of bridgeSpots) {
     const p = bridgePoint(segment, t, side)
@@ -348,17 +369,17 @@ interface QualityCounts {
 
 const QUALITY_COUNTS: Record<CityQuality, QualityCounts> = {
   low: {
-    crystalClusters: 26, giantCrystals: 6, trees: 48, rocks: 40, shrooms: 70,
+    crystalClusters: 14, giantCrystals: 3, trees: 24, rocks: 18, shrooms: 28,
     islets: 10, stars: 800, clouds: 46, dust: 140, drones: 3, skiffs: 2,
     skyFauna: 2, auroraBands: 2, waterfallsPerIsland: 1
   },
   medium: {
-    crystalClusters: 42, giantCrystals: 9, trees: 80, rocks: 65, shrooms: 120,
+    crystalClusters: 20, giantCrystals: 4, trees: 36, rocks: 28, shrooms: 44,
     islets: 16, stars: 1300, clouds: 72, dust: 260, drones: 5, skiffs: 4,
     skyFauna: 3, auroraBands: 3, waterfallsPerIsland: 2
   },
   high: {
-    crystalClusters: 58, giantCrystals: 12, trees: 115, rocks: 90, shrooms: 170,
+    crystalClusters: 26, giantCrystals: 5, trees: 48, rocks: 36, shrooms: 60,
     islets: 24, stars: 2000, clouds: 100, dust: 420, drones: 5, skiffs: 5,
     skyFauna: 4, auroraBands: 4, waterfallsPerIsland: 2
   }
@@ -935,6 +956,10 @@ export class PortfolioCity {
   public readonly crystalHuntSpots: readonly CrystalHuntSpot[] = CRYSTAL_HUNT_SPOTS
   /** One group per CRYSTAL_HUNT_SPOTS entry, index-aligned. */
   public readonly crystalMeshes: THREE.Group[] = []
+  /** Placed decoration footprints (scatter, stones, gateway pillars,
+   *  hologram pedestals) — the clearance script verifies these stay off
+   *  the bridge decks and away from the project stations. */
+  public readonly decorationPositions: DecorationPosition[] = []
 
   private readonly counts: QualityCounts
   private readonly rng = mulberry32(20261217)
@@ -1032,20 +1057,19 @@ export class PortfolioCity {
   /**
    * Shared rejection test for scatter props. `margin` is the candidate's own
    * half-size, so footprints (not just centres) respect every clear zone:
-   * hub, district plazas, project stations, ramps, landmarks, the drift
-   * arena, crystal-hunt spots, boost pads and the bridge decks.
+   * hub, district plazas, project stations, landmarks, the drift arena,
+   * crystal-hunt spots, boost pads and the bridge decks. Callers pass a
+   * `roadGap` of BRIDGE_HALF + 5…6.5, so decoration lives on the island
+   * rims, well clear of every driving line.
    */
   private isClear(x: number, z: number, margin: number, roadGap: number): boolean {
     if (Math.hypot(x, z) < 20 + margin) return false
     for (const d of CITY_DISTRICTS) {
-      const clear = d.id === 'projects' ? 13 : 20
+      const clear = d.id === 'projects' ? 16 : 23
       if (Math.hypot(x - d.x, z - d.z) < clear + margin) return false
     }
     for (const s of PROJECT_STATIONS) {
-      if (Math.hypot(x - s.x, z - s.z) < 13 + margin) return false
-    }
-    for (const ramp of RAMP_LAYOUT) {
-      if (Math.hypot(x - ramp.x, z - ramp.z) < 13 + margin) return false
+      if (Math.hypot(x - s.x, z - s.z) < 18 + margin) return false
     }
     for (const zone of this.extraClear) {
       if (Math.hypot(x - zone.x, z - zone.z) < zone.r + margin) return false
@@ -1237,7 +1261,7 @@ export class PortfolioCity {
           const arc = Math.sin(t * Math.PI)
           points.push(new THREE.Vector3(
             s.a.x + (s.b.x - s.a.x) * t + px * (BRIDGE_HALF + 0.55) * side,
-            1.15 + arc * 2.6,
+            0.95 + arc * 1.5,
             s.a.z + (s.b.z - s.a.z) * t + pz * (BRIDGE_HALF + 0.55) * side
           ))
         }
@@ -1362,12 +1386,12 @@ export class PortfolioCity {
   private buildBoostPads(): void {
     this.padTexture = makeChevronTexture()
     this.padMaterial = new THREE.MeshBasicMaterial({
-      map: this.padTexture, transparent: true, opacity: 0.9,
+      map: this.padTexture, transparent: true, opacity: 0.55,
       blending: THREE.AdditiveBlending, depthWrite: false
     })
     // rotateX lays the plane flat (texture-up → -Z); rotateY flips it to +Z
     // so group yaw points the chevrons along (sin yaw, cos yaw).
-    const geometry = new THREE.PlaneGeometry(7.5, 10).rotateX(-Math.PI / 2).rotateY(Math.PI)
+    const geometry = new THREE.PlaneGeometry(3.4, 6.5).rotateX(-Math.PI / 2).rotateY(Math.PI)
     const pads = new THREE.InstancedMesh(geometry, this.padMaterial, BOOST_PADS.length)
     const dummy = new THREE.Object3D()
     const color = new THREE.Color()
@@ -1384,17 +1408,6 @@ export class PortfolioCity {
         if (dist < bestDist) { bestDist = dist; best = d }
       }
       pads.setColorAt(i, color.set(best.color).lerp(new THREE.Color(0xffffff), 0.25))
-      // Flanking crystal shards mark the pad from a distance (no colliders:
-      // they sit at the deck edge, outside the driving line).
-      const dir = { x: Math.sin(pad.yaw), z: Math.cos(pad.yaw) }
-      for (const side of [-1, 1]) {
-        this.solidBatch.gem(
-          pad.x + dir.z * 5.1 * side, 1.15, pad.z - dir.x * 5.1 * side,
-          0.34, 1.25, 0.34,
-          new THREE.Euler(dir.x * side * 0.28, pad.yaw, -dir.z * side * 0.28),
-          color.set(best.color).lerp(new THREE.Color(0xffffff), 0.3)
-        )
-      }
     })
     pads.instanceMatrix.needsUpdate = true
     if (pads.instanceColor) pads.instanceColor.needsUpdate = true
@@ -1416,36 +1429,39 @@ export class PortfolioCity {
     interface Crystal { x: number; z: number; scale: number; yaw: number; tilt: number; color: number }
     const crystals: Crystal[] = []
     const addCrystal = (x: number, z: number, scale: number, islandColor: number): void => {
+      this.decorationPositions.push({ kind: 'crystal', x, z, radius: 0.58 * scale })
       crystals.push({
         x, z, scale,
         yaw: rng() * Math.PI * 2,
         tilt: (rng() - 0.5) * 0.42,
         color: rng() < 0.55 ? islandColor : crystalPalette[Math.floor(rng() * crystalPalette.length)]
       })
-      if (scale > 1.35) this.colliders.push({ x, z, r: 0.62 * scale, h: 3.1 * scale })
+      if (scale > 1.15) this.colliders.push({ x, z, r: 0.62 * scale, h: 3.1 * scale })
     }
     for (let cluster = 0; cluster < this.counts.crystalClusters; cluster++) {
       for (let attempt = 0; attempt < 24; attempt++) {
-        const { island, x, z } = this.sampleIslandPoint(0.5, 0.93)
-        if (!this.isClear(x, z, 2.2, BRIDGE_HALF + 2.2)) continue
-        const shards = 2 + Math.floor(rng() * 3)
+        const { island, x, z } = this.sampleIslandPoint(0.62, 0.95)
+        if (!this.isClear(x, z, 2.2, BRIDGE_HALF + 6.5)) continue
+        const shards = 2 + Math.floor(rng() * 2)
         for (let i = 0; i < shards; i++) {
           const a = rng() * Math.PI * 2
           const d = i === 0 ? 0 : 1.1 + rng() * 1.9
           const sx = x + Math.cos(a) * d
           const sz = z + Math.sin(a) * d
-          if (i > 0 && !this.isClear(sx, sz, 1.2, BRIDGE_HALF + 1.6)) continue
-          addCrystal(sx, sz, (i === 0 ? 1.5 : 0.65) + rng() * 1.15, island.color)
+          if (i > 0 && !this.isClear(sx, sz, 1.2, BRIDGE_HALF + 6.5)) continue
+          addCrystal(sx, sz, (i === 0 ? 1.0 : 0.45) + rng() * 0.65, island.color)
         }
         break
       }
     }
     for (let giant = 0; giant < this.counts.giantCrystals; giant++) {
       for (let attempt = 0; attempt < 32; attempt++) {
-        const { island, x, z } = this.sampleIslandPoint(0.72, 0.9)
-        if (!this.isClear(x, z, 3.4, BRIDGE_HALF + 3.4)) continue
-        addCrystal(x, z, 3.1 + rng() * 1.3, island.color)
-        addCrystal(x + 2.6, z + 1.4, 1.5 + rng(), island.color)
+        const { island, x, z } = this.sampleIslandPoint(0.78, 0.93)
+        if (!this.isClear(x, z, 3.4, BRIDGE_HALF + 7)) continue
+        addCrystal(x, z, 2.0 + rng() * 0.7, island.color)
+        if (this.isClear(x + 2.6, z + 1.4, 1.6, BRIDGE_HALF + 6.5)) {
+          addCrystal(x + 2.6, z + 1.4, 1.0 + rng() * 0.5, island.color)
+        }
         break
       }
     }
@@ -1456,14 +1472,14 @@ export class PortfolioCity {
         new THREE.MeshStandardMaterial({
           color: 0xffffff, emissive: 0x888899, emissiveIntensity: 0.55,
           flatShading: true, roughness: 0.22, metalness: 0.1,
-          transparent: true, opacity: 0.94
+          transparent: true, opacity: 0.92
         }),
         crystals.length
       )
       const wireMesh = new THREE.InstancedMesh(
         crystalGeometry,
         new THREE.MeshBasicMaterial({
-          color: 0xffffff, wireframe: true, transparent: true, opacity: 0.32,
+          color: 0xffffff, wireframe: true, transparent: true, opacity: 0.18,
           blending: THREE.AdditiveBlending, depthWrite: false
         }),
         crystals.length
@@ -1492,12 +1508,14 @@ export class PortfolioCity {
     const trees: Tree[] = []
     const canopyPalette = [0x2dd4bf, 0x38bdf8, 0xa78bfa, 0x34d399, 0xf472b6, 0x818cf8]
     for (let attempt = 0; attempt < this.counts.trees * 30 && trees.length < this.counts.trees; attempt++) {
-      const { island, x, z } = this.sampleIslandPoint(0.42, 0.92)
-      if (!this.isClear(x, z, 1.8, BRIDGE_HALF + 2.4)) continue
-      if (trees.some(t => Math.hypot(t.x - x, t.z - z) < 6.5)) continue
+      const { island, x, z } = this.sampleIslandPoint(0.58, 0.94)
+      if (!this.isClear(x, z, 2.4, BRIDGE_HALF + 6.5)) continue
+      if (trees.some(t => Math.hypot(t.x - x, t.z - z) < 9)) continue
+      const scale = 0.65 + rng() * 0.5
+      this.decorationPositions.push({ kind: 'tree', x, z, radius: 2.05 * scale })
       trees.push({
         x, z,
-        scale: 0.85 + rng() * 0.9,
+        scale,
         yaw: rng() * Math.PI * 2,
         color: rng() < 0.5 ? island.color : canopyPalette[Math.floor(rng() * canopyPalette.length)]
       })
@@ -1554,9 +1572,11 @@ export class PortfolioCity {
     interface Rock { x: number; z: number; scale: number; yaw: number }
     const rocks: Rock[] = []
     for (let attempt = 0; attempt < this.counts.rocks * 24 && rocks.length < this.counts.rocks; attempt++) {
-      const { x, z } = this.sampleIslandPoint(0.55, 0.95)
-      if (!this.isClear(x, z, 1.4, BRIDGE_HALF + 1.8)) continue
-      rocks.push({ x, z, scale: 0.55 + rng() * 1.25, yaw: rng() * Math.PI * 2 })
+      const { x, z } = this.sampleIslandPoint(0.68, 0.96)
+      if (!this.isClear(x, z, 1.4, BRIDGE_HALF + 6)) continue
+      const scale = 0.4 + rng() * 0.7
+      this.decorationPositions.push({ kind: 'rock', x, z, radius: scale })
+      rocks.push({ x, z, scale, yaw: rng() * Math.PI * 2 })
     }
     if (rocks.length > 0) {
       const rockMesh = new THREE.InstancedMesh(
@@ -1586,11 +1606,13 @@ export class PortfolioCity {
     // Glow-shrooms / spirit flowers: tiny emissive caps, no colliders.
     const shroomPositions: Array<{ x: number; z: number; scale: number; color: number }> = []
     for (let attempt = 0; attempt < this.counts.shrooms * 16 && shroomPositions.length < this.counts.shrooms; attempt++) {
-      const { island, x, z } = this.sampleIslandPoint(0.3, 0.94)
-      if (!this.isClear(x, z, 0.5, BRIDGE_HALF + 0.7)) continue
+      const { island, x, z } = this.sampleIslandPoint(0.55, 0.95)
+      if (!this.isClear(x, z, 0.5, BRIDGE_HALF + 5)) continue
+      const scale = 0.35 + rng() * 0.5
+      this.decorationPositions.push({ kind: 'shroom', x, z, radius: 0.42 * scale })
       shroomPositions.push({
         x, z,
-        scale: 0.5 + rng() * 0.9,
+        scale,
         color: rng() < 0.6 ? island.color : canopyPalette[Math.floor(rng() * canopyPalette.length)]
       })
     }
@@ -1623,11 +1645,11 @@ export class PortfolioCity {
     }
 
     // Glowing moss patches on the island tops (additive, very faint).
-    for (let i = 0; i < 90; i++) {
-      const { island, x, z } = this.sampleIslandPoint(0.25, 0.94)
-      if (!this.isClear(x, z, 0.4, BRIDGE_HALF - 1)) continue
-      this.glowBatch.disc(x, z, 1.2 + rng() * 2.6, 0.06,
-        color.set(island.color).multiplyScalar(0.10 + rng() * 0.10), 14)
+    for (let i = 0; i < 36; i++) {
+      const { island, x, z } = this.sampleIslandPoint(0.6, 0.95)
+      if (!this.isClear(x, z, 2.8, BRIDGE_HALF + 5)) continue
+      this.glowBatch.disc(x, z, 1.0 + rng() * 1.8, 0.06,
+        color.set(island.color).multiplyScalar(0.08 + rng() * 0.08), 14)
     }
   }
 
@@ -1715,50 +1737,36 @@ export class PortfolioCity {
   private buildDistrictArch(district: CityDistrict, labelFor: (key: string) => string): void {
     const landing = approachPoint(district)
     const dir = outward(district)
-    // Shifted 10 units toward the district: at the landing itself the arch
-    // feet would land on the ring-bridge decks departing the same point.
+    // Shifted 10 units toward the district so the pillars clear both the
+    // spoke and the ring-bridge decks departing the landing point.
     const p = { x: landing.x + dir.x * 10, z: landing.z + dir.z * 10 }
     const group = new THREE.Group()
     group.position.set(p.x, 0, p.z)
     group.rotation.y = Math.atan2(dir.x, dir.z)
 
-    // Half-torus portal arc in district colour.
-    const arc = new THREE.Mesh(
-      new THREE.TorusGeometry(9.2, 0.34, 10, 40, Math.PI),
-      new THREE.MeshStandardMaterial({
-        color: district.color, emissive: district.color, emissiveIntensity: 0.95,
-        roughness: 0.3, metalness: 0.4
-      })
-    )
-    arc.position.y = 0.4
-    arc.castShadow = true
-    group.add(arc)
-    const innerArc = new THREE.Mesh(
-      new THREE.TorusGeometry(8.1, 0.13, 8, 36, Math.PI),
-      new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.75 })
-    )
-    innerArc.position.y = 0.4
-    group.add(innerArc)
-
-    // Crystal pillar feet (merged into the solid batch, world space).
+    // Two slim crystal pillars flanking the route (9.2 off the centreline,
+    // 2.7 beyond the deck edge) — no overhead arc blocking the view.
     const tint = new THREE.Color()
     for (const side of [-1, 1]) {
       const wx = p.x + dir.z * side * 9.2
       const wz = p.z - dir.x * side * 9.2
-      this.solidBatch.gem(wx, 2.6, wz, 0.85, 3.1, 0.85,
-        new THREE.Euler(dir.x * side * 0.16, 0, -dir.z * side * 0.16),
+      this.solidBatch.gem(wx, 1.7, wz, 0.5, 1.9, 0.5,
+        new THREE.Euler(dir.x * side * 0.1, 0, -dir.z * side * 0.1),
         tint.set(district.color).lerp(new THREE.Color(0xffffff), 0.22))
-      this.rockBatch.frustum(wx, 0.55, wz, 1.7, 1.25, 1.1, 8, side, 0x2b2440)
-      this.colliders.push({ x: wx, z: wz, r: 1.15, h: 6 })
+      this.rockBatch.frustum(wx, 0.4, wz, 1.15, 0.85, 0.8, 8, side, 0x2b2440)
+      this.colliders.push({ x: wx, z: wz, r: 0.8, h: 3.6 })
+      this.decorationPositions.push({ kind: 'arch-pillar', x: wx, z: wz, radius: 0.6 })
     }
 
-    const sign = this.makeLabel(district.labelKey, district.color, labelFor, 23)
-    sign.position.y = 13.8
+    // Small, high district sign — readable from the bridge, never a wall
+    // in front of the chase camera.
+    const sign = this.makeLabel(district.labelKey, district.color, labelFor, 13)
+    sign.position.y = 9.6
     group.add(sign)
     this.group.add(group)
   }
 
-  // ── Project holograms (around, never over, the stations) ───
+  // ── Project title signs (diagonals, never over the stations) ───
 
   private buildProjectHolograms(labelFor: (key: string) => string): void {
     const projects = districtById('projects')
@@ -1773,45 +1781,21 @@ export class PortfolioCity {
         group.position.set(x, 0, z)
         group.rotation.y = Math.atan2(projects.x - x, projects.z - z)
 
-        // Floating rock + crystal pedestal (the only ground footprint).
-        this.rockBatch.frustum(x, 0.8, z, 2.5, 1.7, 1.6, 8, index * 0.7, 0x2b2440)
-        this.solidBatch.gem(x, 3.1, z, 0.62, 1.9, 0.62,
-          new THREE.Euler(0.12, index, -0.1),
+        // Slim pedestal at the island diagonal, ~29.9 from the nearest
+        // station — the only ground footprint.
+        this.rockBatch.frustum(x, 0.55, z, 1.6, 1.1, 1.1, 8, index * 0.7, 0x2b2440)
+        this.solidBatch.gem(x, 2.0, z, 0.42, 1.25, 0.42,
+          new THREE.Euler(0.1, index, -0.08),
           tint.set(color).lerp(new THREE.Color(0xffffff), 0.25))
-        this.colliders.push({ x, z, r: 1.7, h: 5 })
-        this.extraClear.push({ x, z, r: 5 })
+        this.colliders.push({ x, z, r: 1.15, h: 3.4 })
+        this.decorationPositions.push({ kind: 'hologram-pedestal', x, z, radius: 1.1 })
 
-        // Hologram: label sprite framed by two slowly counter-rotating
-        // rings and a translucent projection cone from the pedestal.
-        const holo = new THREE.Group()
-        holo.position.y = 10.6
-        const ringA = new THREE.Mesh(
-          new THREE.TorusGeometry(6.4, 0.13, 8, 44),
-          new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 })
-        )
-        const ringB = new THREE.Mesh(
-          new THREE.TorusGeometry(5.3, 0.09, 8, 40),
-          new THREE.MeshBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.55 })
-        )
-        ringB.rotation.x = Math.PI / 2.6
-        holo.add(ringA, ringB)
-        this.spinners.push({ object: ringA, axis: 'z', speed: 0.35, base: 0 })
-        this.spinners.push({ object: ringB, axis: 'y', speed: -0.5, base: 0 })
-        const sign = this.makeLabel(`project_title_${index}`, color, labelFor, 12.6)
-        holo.add(sign)
-        group.add(holo)
-        this.bobbers.push({ object: holo, baseY: 10.6, amplitude: 0.55, speed: 0.9, phase: index * 1.7 })
-
-        const cone = new THREE.Mesh(
-          new THREE.ConeGeometry(4.6, 6.4, 20, 1, true),
-          new THREE.MeshBasicMaterial({
-            color, transparent: true, opacity: 0.10, blending: THREE.AdditiveBlending,
-            depthWrite: false, side: THREE.DoubleSide, fog: false
-          })
-        )
-        cone.position.y = 6.6
-        cone.renderOrder = 4
-        group.add(cone)
+        // Small floating title sign, high and off to the side. No
+        // surrounding rings or projection cone to block the stations.
+        const sign = this.makeLabel(`project_title_${index}`, color, labelFor, 8.4)
+        sign.position.y = 8.8
+        group.add(sign)
+        this.bobbers.push({ object: sign, baseY: 8.8, amplitude: 0.3, speed: 0.9, phase: index * 1.7 })
 
         this.group.add(group)
         index++
@@ -1882,7 +1866,7 @@ export class PortfolioCity {
     this.bobbers.push({ object: core, baseY: 6.4, amplitude: 0.5, speed: 1.1, phase: 0.4 })
     for (let i = 0; i < 2; i++) {
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(3.9 - i * 0.8, 0.11, 8, 40),
+        new THREE.TorusGeometry(3.0 - i * 0.6, 0.09, 8, 40),
         new THREE.MeshBasicMaterial({ color: i === 0 ? district.color : 0xf8fafc, transparent: true, opacity: 0.8 })
       )
       ring.position.y = 6.4
@@ -1890,7 +1874,7 @@ export class PortfolioCity {
       group.add(ring)
       this.spinners.push({ object: ring, axis: 'z', speed: (i === 0 ? 0.55 : -0.8), base: ring.rotation.z })
     }
-    const glow = createGlowSprite(district.color, 15, 0.45)
+    const glow = createGlowSprite(district.color, 9, 0.35)
     glow.position.y = 6.4
     group.add(glow)
 
@@ -2018,7 +2002,7 @@ export class PortfolioCity {
     // Orbiting rune rings around the canopy.
     for (let i = 0; i < 2; i++) {
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(13.5 - i * 2.6, 0.14, 8, 56),
+        new THREE.TorusGeometry(9.5 - i * 1.7, 0.11, 8, 56),
         new THREE.MeshBasicMaterial({ color: i === 0 ? district.color : 0x7dd3fc, transparent: true, opacity: 0.75 })
       )
       ring.position.y = 29.5 - i * 2.5
@@ -2026,7 +2010,7 @@ export class PortfolioCity {
       group.add(ring)
       this.spinners.push({ object: ring, axis: 'z', speed: i === 0 ? 0.22 : -0.34, base: 0 })
     }
-    const glow = createGlowSprite(district.color, 30, 0.4)
+    const glow = createGlowSprite(district.color, 18, 0.3)
     glow.position.y = 30
     group.add(glow)
 
@@ -2097,7 +2081,7 @@ export class PortfolioCity {
     }
     const frame = frameBatch.build(new THREE.MeshBasicMaterial({ vertexColors: true }))
     screenGroup.add(frame)
-    const glow = createGlowSprite(district.color, 30, 0.32)
+    const glow = createGlowSprite(district.color, 16, 0.24)
     glow.position.z = 1.5
     screenGroup.add(glow)
     group.add(screenGroup)
@@ -2108,7 +2092,7 @@ export class PortfolioCity {
     for (const side of [-1, 1]) {
       const pivot = new THREE.Group()
       pivot.position.set(side * 8.6, 10.3, -1.5)
-      const beam = this.beamCone(0xf9a8d4, 4.4, 48, 0.12)
+      const beam = this.beamCone(0xf9a8d4, 2.6, 42, 0.08)
       beam.position.y = 24 // apex sits on the pivot, opening upward
       pivot.add(beam)
       const lamp = new THREE.Mesh(
@@ -2162,10 +2146,10 @@ export class PortfolioCity {
     group.add(core)
     this.spinners.push({ object: core, axis: 'y', speed: 0.6, base: 0 })
     this.bobbers.push({ object: core, baseY: 11.5, amplitude: 0.7, speed: 0.85, phase: 2.1 })
-    const beam = this.beamCone(district.color, 4.6, 62, 0.10)
+    const beam = this.beamCone(district.color, 2.8, 52, 0.07)
     beam.position.y = 42
     group.add(beam)
-    const glow = createGlowSprite(district.color, 19, 0.5)
+    const glow = createGlowSprite(district.color, 12, 0.38)
     glow.position.y = 11.5
     group.add(glow)
     const beaconMaterial = new THREE.MeshBasicMaterial({ color: 0xa7f3d0 })
@@ -2177,9 +2161,9 @@ export class PortfolioCity {
 
     // Three orbital rings with rider orbs, each on its own axis.
     const ringSpecs: Array<{ radius: number; tilt: number; speed: number; color: number }> = [
-      { radius: 7.6, tilt: Math.PI / 2.7, speed: 0.5, color: district.color },
-      { radius: 9.4, tilt: Math.PI / 1.9, speed: -0.36, color: 0x7dd3fc },
-      { radius: 11.2, tilt: Math.PI / 3.4, speed: 0.27, color: 0xf8fafc }
+      { radius: 5.2, tilt: Math.PI / 2.7, speed: 0.5, color: district.color },
+      { radius: 6.4, tilt: Math.PI / 1.9, speed: -0.36, color: 0x7dd3fc },
+      { radius: 7.6, tilt: Math.PI / 3.4, speed: 0.27, color: 0xf8fafc }
     ]
     ringSpecs.forEach((spec, i) => {
       const orbit = new THREE.Group()
@@ -2214,25 +2198,26 @@ export class PortfolioCity {
     const tint = new THREE.Color()
     const spokeAngles = CITY_DISTRICTS.map(d => Math.atan2(d.z, d.x))
     const arenaAngle = Math.atan2(DRIFT_ARENA.z, DRIFT_ARENA.x)
-    for (let i = 0; i < 22; i++) {
-      const a = (i / 22) * Math.PI * 2 + 0.14
-      const nearSpoke = spokeAngles.some(sa => Math.abs(Math.atan2(Math.sin(a - sa), Math.cos(a - sa))) < 0.30)
-      const nearArena = Math.abs(Math.atan2(Math.sin(a - arenaAngle), Math.cos(a - arenaAngle))) < 0.42
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + 0.14
+      const nearSpoke = spokeAngles.some(sa => Math.abs(Math.atan2(Math.sin(a - sa), Math.cos(a - sa))) < 0.38)
+      const nearArena = Math.abs(Math.atan2(Math.sin(a - arenaAngle), Math.cos(a - arenaAngle))) < 0.46
       if (nearSpoke || nearArena) continue
-      const r = 36.5
+      const r = 39
       const x = Math.cos(a) * r
       const z = Math.sin(a) * r
       if (Math.hypot(x - DRIFT_ARENA.x, z - DRIFT_ARENA.z) < DRIFT_ARENA.radius + 3) continue
-      const s = 1.5 + (i % 4) * 0.45
+      const s = 0.9 + (i % 4) * 0.22
+      this.decorationPositions.push({ kind: 'centre-stone', x, z, radius: 0.6 * s })
       this.solidBatch.gem(x, 1.3 * s, z, 0.6 * s, 1.75 * s, 0.6 * s,
         new THREE.Euler(Math.sin(a) * 0.18, a, -Math.cos(a) * 0.18),
         tint.set(0x5268ff).lerp(new THREE.Color(0x7dd3fc), (i % 5) / 5).lerp(new THREE.Color(0xffffff), 0.2))
-      this.rockBatch.frustum(x, 0.5, z, 1.6, 1.15, 1.0, 7, a, 0x2b2440)
-      this.colliders.push({ x, z, r: 0.95, h: 3.2 * s })
+      this.rockBatch.frustum(x, 0.4, z, 1.15, 0.85, 0.8, 7, a, 0x2b2440)
+      this.colliders.push({ x, z, r: 0.75, h: 3.2 * s })
     }
   }
 
-  // ── Checkpoint gates ───────────────────────────────────────
+  // ── Checkpoint markers (flat rings, slim side pillars) ─────
 
   private buildCheckpointGates(): void {
     const tint = new THREE.Color()
@@ -2240,8 +2225,8 @@ export class PortfolioCity {
       const district = districtById(checkpoint.districtId)
       const isFinish = index === CHECKPOINTS.length - 1
       const isStart = index === 0
-      // Gate faces along the approach direction (centre → district); the
-      // start arch faces +Z, the car's spawn heading.
+      // Marker faces along the approach direction (centre → district); the
+      // start marker faces +Z, the car's spawn heading.
       const dir = isStart ? { x: 0, z: 1 } : outward(district)
       const group = new THREE.Group()
       group.position.set(checkpoint.x, 0, checkpoint.z)
@@ -2251,28 +2236,31 @@ export class PortfolioCity {
         color: district.color, emissive: district.color, emissiveIntensity: 0.35,
         roughness: 0.3, metalness: 0.4, transparent: true, opacity: 0.92
       })
-      const ringRadius = isFinish ? 11 : 9.5
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(ringRadius, 0.34, 10, 48), material)
-      ring.position.y = ringRadius + 0.4
-      ring.castShadow = true
-      group.add(ring)
-
-      const groundRing = new THREE.Mesh(
-        new THREE.TorusGeometry(checkpoint.radius, 0.2, 6, 56).rotateX(Math.PI / 2),
+      // Flat ground ring only — no vertical hoop over the route. The ring
+      // pulses (scale) while this checkpoint is active.
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(checkpoint.radius, 0.16, 6, 56).rotateX(Math.PI / 2),
         material
       )
-      groundRing.position.y = 0.14
-      group.add(groundRing)
+      ring.position.y = 0.14
+      group.add(ring)
+      const innerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(checkpoint.radius * 0.72, 0.09, 6, 48).rotateX(Math.PI / 2),
+        material
+      )
+      innerRing.position.y = 0.12
+      group.add(innerRing)
 
-      // Crystal pillars flanking the ring (merged, world space).
+      // Slim crystal pillars well to the sides (13.5 off centre).
       for (const side of [-1, 1]) {
-        const wx = checkpoint.x + dir.z * side * (ringRadius + 1.4)
-        const wz = checkpoint.z - dir.x * side * (ringRadius + 1.4)
-        this.solidBatch.gem(wx, 3.4, wz, 0.8, 3.9, 0.8,
-          new THREE.Euler(dir.x * side * 0.13, 0, -dir.z * side * 0.13),
+        const wx = checkpoint.x + dir.z * side * 13.5
+        const wz = checkpoint.z - dir.x * side * 13.5
+        this.solidBatch.gem(wx, 1.9, wz, 0.5, 2.1, 0.5,
+          new THREE.Euler(dir.x * side * 0.1, 0, -dir.z * side * 0.1),
           tint.set(district.color).lerp(new THREE.Color(0xffffff), 0.25))
-        this.rockBatch.frustum(wx, 0.5, wz, 1.6, 1.15, 1.0, 8, side * 0.6, 0x2b2440)
-        this.colliders.push({ x: wx, z: wz, r: 1.05, h: 7.5 })
+        this.rockBatch.frustum(wx, 0.4, wz, 1.15, 0.85, 0.8, 8, side * 0.6, 0x2b2440)
+        this.colliders.push({ x: wx, z: wz, r: 0.8, h: 4 })
+        this.decorationPositions.push({ kind: 'checkpoint-pillar', x: wx, z: wz, radius: 0.6 })
       }
 
       // Guidance beam, only lit for the active checkpoint.
@@ -2282,25 +2270,27 @@ export class PortfolioCity {
         side: THREE.DoubleSide, fog: false
       })
       const beam = new THREE.Mesh(
-        new THREE.CylinderGeometry(2.6, 1.1, 52, 16, 1, true),
+        new THREE.CylinderGeometry(1.3, 0.6, 36, 14, 1, true),
         beamMaterial
       )
-      beam.position.y = 32
+      beam.position.y = 21
       beam.visible = false
       beam.renderOrder = 4
       group.add(beam)
 
-      const glow = createGlowSprite(district.color, 12, 0.3)
-      glow.position.y = ringRadius * 2 + 0.4
+      const glow = createGlowSprite(district.color, 6, 0.28)
+      glow.position.y = 5.5
       group.add(glow)
 
       if (isFinish) {
-        const banner = new THREE.Mesh(
-          new THREE.PlaneGeometry(13, 1.7),
-          new THREE.MeshBasicMaterial({ map: makeCheckerTexture(), side: THREE.DoubleSide })
+        // Chequered finish strip painted flat on the ground.
+        const strip = new THREE.Mesh(
+          new THREE.PlaneGeometry(11, 1.6).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ map: makeCheckerTexture(), transparent: true, opacity: 0.9 })
         )
-        banner.position.y = ringRadius * 2 + 1.6
-        group.add(banner)
+        strip.position.y = 0.16
+        strip.renderOrder = 2
+        group.add(strip)
       }
 
       this.group.add(group)
@@ -2367,8 +2357,8 @@ export class PortfolioCity {
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + 0.26
       this.solidBatch.gem(
-        x + Math.cos(a) * (radius + 2.3), 0.95, z + Math.sin(a) * (radius + 2.3),
-        0.4, 1.1, 0.4, new THREE.Euler(Math.sin(a) * 0.2, a, -Math.cos(a) * 0.2),
+        x + Math.cos(a) * (radius + 2.6), 0.7, z + Math.sin(a) * (radius + 2.6),
+        0.3, 0.8, 0.3, new THREE.Euler(Math.sin(a) * 0.2, a, -Math.cos(a) * 0.2),
         tint.set(0xf59e0b).lerp(new THREE.Color(0xffffff), 0.3)
       )
     }
@@ -2406,8 +2396,8 @@ export class PortfolioCity {
         transparent: true, opacity: 0.96
       })
       const crystal = new THREE.Mesh(crystalGeometry, material)
-      crystal.scale.set(0.85, 1.9, 0.85)
-      crystal.position.y = 2.5
+      crystal.scale.set(0.55, 1.25, 0.55)
+      crystal.position.y = 1.65
       crystal.castShadow = true
       group.add(crystal)
 
@@ -2416,15 +2406,15 @@ export class PortfolioCity {
         blending: THREE.AdditiveBlending, depthWrite: false
       })
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(2.1, 0.11, 6, 32).rotateX(Math.PI / 2),
+        new THREE.TorusGeometry(1.45, 0.09, 6, 32).rotateX(Math.PI / 2),
         ringMaterial
       )
       ring.position.y = 0.16
       ring.renderOrder = 2
       group.add(ring)
 
-      const glow = createGlowSprite(spot.color, 7.5, 0.55)
-      glow.position.y = 2.5
+      const glow = createGlowSprite(spot.color, 4.2, 0.4)
+      glow.position.y = 1.65
       group.add(glow)
 
       // Tiny satellite shards around the main crystal, merged into one mesh
@@ -2433,8 +2423,8 @@ export class PortfolioCity {
       for (let i = 0; i < 3; i++) {
         const a = (i / 3) * Math.PI * 2 + index
         shardBatch.gem(
-          Math.cos(a) * 1.7, 1.6 + (i % 2) * 0.9, Math.sin(a) * 1.7,
-          0.22, 0.5, 0.22, new THREE.Euler(0.2, a, -0.15), 0xffffff
+          Math.cos(a) * 1.15, 1.0 + (i % 2) * 0.55, Math.sin(a) * 1.15,
+          0.15, 0.34, 0.15, new THREE.Euler(0.2, a, -0.15), 0xffffff
         )
       }
       group.add(shardBatch.build(material))
@@ -2464,8 +2454,8 @@ export class PortfolioCity {
       visual.material.emissive.copy(visual.baseColor).multiplyScalar(0.12)
       visual.material.emissiveIntensity = 0.4
       visual.material.opacity = 0.28
-      visual.crystal.scale.set(0.5, 1.1, 0.5)
-      visual.crystal.position.y = 1.5
+      visual.crystal.scale.set(0.34, 0.75, 0.34)
+      visual.crystal.position.y = 1.0
       visual.ringMaterial.opacity = 0.14
       visual.glow.visible = false
     } else {
@@ -2473,8 +2463,8 @@ export class PortfolioCity {
       visual.material.emissive.copy(visual.baseColor)
       visual.material.emissiveIntensity = 1.05
       visual.material.opacity = 0.96
-      visual.crystal.scale.set(0.85, 1.9, 0.85)
-      visual.crystal.position.y = 2.5
+      visual.crystal.scale.set(0.55, 1.25, 0.55)
+      visual.crystal.position.y = 1.65
       visual.ringMaterial.opacity = 0.85
       visual.glow.visible = true
     }
@@ -3020,7 +3010,7 @@ export class PortfolioCity {
    *        states (gate colours, arena lit/dim, collected crystals) stay
    *        readable
    * @param activeCheckpoint index into `checkpoints`, or -1 for no race
-   *        (all gates dim but visible). Gates before it read as completed
+   *        (all markers dim but visible). Markers before it read as completed
    *        (green, calm), the active one pulses with a guidance beam,
    *        later ones stay dim.
    */
@@ -3032,7 +3022,7 @@ export class PortfolioCity {
     const pulse = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t * 4.2)
     void time
 
-    // Checkpoint gate states.
+    // Checkpoint marker states.
     const completed = new THREE.Color(0x34d399)
     this.gates.forEach((gate, i) => {
       const glowMaterial = gate.glow.material as THREE.SpriteMaterial
@@ -3071,7 +3061,7 @@ export class PortfolioCity {
     // Boost pads: chevrons stream toward the boost direction.
     if (this.padTexture && this.padMaterial) {
       this.padTexture.offset.y = -(t * 0.85 % 1)
-      this.padMaterial.opacity = reducedMotion ? 0.9 : 0.78 + pulse * 0.22
+      this.padMaterial.opacity = reducedMotion ? 0.55 : 0.42 + pulse * 0.16
     }
 
     // Waterfalls stream downward; aurora rays drift sideways.
@@ -3099,9 +3089,9 @@ export class PortfolioCity {
         visual.crystal.rotation.y = visual.phase
       } else {
         visual.crystal.rotation.y = t * 1.15 + visual.phase
-        visual.crystal.position.y = 2.5 + Math.sin(t * 1.6 + visual.phase) * 0.32
+        visual.crystal.position.y = 1.65 + Math.sin(t * 1.6 + visual.phase) * 0.2
         const glowMaterial = visual.glow.material as THREE.SpriteMaterial
-        glowMaterial.opacity = reducedMotion ? 0.55 : 0.42 + pulse * 0.28
+        glowMaterial.opacity = reducedMotion ? 0.4 : 0.3 + pulse * 0.18
       }
     }
 
@@ -3137,7 +3127,7 @@ export class PortfolioCity {
     })
   }
 
-  /** Repaint every district sign and project hologram (language switch). */
+  /** Repaint every district sign and project title sign (language switch). */
   public refreshLabels(labelFor: (key: string) => string): void {
     for (const entry of this.labels) paintLabel(entry, labelFor(entry.key))
   }

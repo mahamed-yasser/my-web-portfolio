@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { CarControls, RampSample, RampSurface } from './types.js'
+import type { CarControls } from './types.js'
 import { WORLD } from './constants.js'
 import { clamp, createGlowSprite, damp, disposeObject, getGlowTexture, lerp, wrapAngle } from './utils.js'
 
@@ -38,9 +38,6 @@ const MAX_DELTA = 1 / 20
 const GRAVITY = 28
 const MIN_JUMP_AIRTIME = 0.4
 const BASE_HOVER = 0.7
-const RAMP_CLEARANCE = 0.8
-/** Lowest the car body may sit above the surface (keeps it out of the deck). */
-const MIN_CLEARANCE = 0.45
 /** Recycled boost/drift particle pool size (hard cap, no allocation). */
 const PARTICLE_CAPACITY = 240
 
@@ -81,15 +78,13 @@ export class FuturisticHoverCar {
   private readonly BOB_AMPLITUDE = 0.05
 
   // State
-  private ramps: readonly RampSurface[] = []
-  private lastSample: RampSample | null = null
   private grounded = true
   private airTime = 0
   private groundHeight = 0
   private hoverTime = 0
   private pitch = 0
   private roll = 0
-  private rampTilt = 0
+  private airPitch = 0
   private impact = 0
   private boostFactor = 0
   private speedRatio = 0
@@ -170,10 +165,6 @@ export class FuturisticHoverCar {
     return !this.grounded
   }
 
-  public get isOnRamp(): boolean {
-    return this.grounded && this.lastSample !== null
-  }
-
   /** Smoothed steering input (-1 right … 1 left), for HUD/camera feedback. */
   public get steeringInput(): number { return this.smoothedSteering }
 
@@ -197,22 +188,9 @@ export class FuturisticHoverCar {
     return this._forward.set(Math.sin(this.angle), 0, Math.cos(this.angle))
   }
 
-  /** Surfaces the car can drive on / launch from. Call once (or when they change). */
-  public setRamps(ramps: readonly RampSurface[]): void {
-    this.ramps = ramps
-  }
-
   /** Smoothly adapt vehicle glow and local lights to the active world style. */
   public setLightingScale(scale: number): void {
     this.targetLightingScale = clamp(scale, 0.4, 1)
-  }
-
-  /**
-   * @deprecated Ramps are now processed inside update(). This only stores the
-   * list so old call sites keep working without double-stepping the physics.
-   */
-  public handleRampCollisions(ramps: readonly RampSurface[], _delta?: number): void {
-    this.ramps = ramps
   }
 
   public update(delta: number, controls: CarControls): void {
@@ -244,7 +222,6 @@ export class FuturisticHoverCar {
     this.grounded = false
     this.airTime = 0
     this.verticalVelocity = 9
-    this.lastSample = null
   }
 
   /** Teleport back to the origin and clear all motion state. */
@@ -255,7 +232,7 @@ export class FuturisticHoverCar {
     this.angle = 0
     this.pitch = 0
     this.roll = 0
-    this.rampTilt = 0
+    this.airPitch = 0
     this.impact = 0
     this.boostFactor = 0
     this.airTime = 0
@@ -264,7 +241,6 @@ export class FuturisticHoverCar {
     this.smoothedThrottle = 0
     this.smoothedSteering = 0
     this.driftFactor = 0
-    this.lastSample = null
     this.group.rotation.set(0, 0, 0)
     this.body.rotation.set(0, 0, 0)
   }
@@ -861,7 +837,7 @@ export class FuturisticHoverCar {
     const friction = this.grounded ? this.FRICTION : 0.997
 
     const rawThrottle = clamp(c.throttle ?? (c.forward && !c.backward ? 1 : c.backward && !c.forward ? -1 : 0), -1, 1)
-    // Smooth digital keys so launches/braking ramp instead of snapping;
+    // Smooth digital keys so launches/braking ease in instead of snapping;
     // releasing (or reversing) responds faster than pressing.
     const throttleLambda = rawThrottle === 0 || Math.sign(rawThrottle) !== Math.sign(this.smoothedThrottle) ? 14 : 8
     this.smoothedThrottle = damp(this.smoothedThrottle, rawThrottle, throttleLambda, dt)
@@ -931,59 +907,30 @@ export class FuturisticHoverCar {
     this.position.z = cz
   }
 
-  private sampleGround(x: number, z: number): RampSample | null {
-    let best: RampSample | null = null
-    for (const ramp of this.ramps) {
-      const s = ramp.sample(x, z)
-      if (s && (!best || s.height > best.height)) best = s
-    }
-    return best
-  }
-
+  /**
+   * Flat driving plane (y = 0) plus the Space jump: gravity pulls the car
+   * back to hover height, and a landing after a real jump fires onJump
+   * (that is what the jump achievements count — no launch structures).
+   */
   private updateVertical(dt: number): void {
-    const sample = this.sampleGround(this.position.x, this.position.z)
-    const groundH = sample ? sample.height : 0
-    const targetY = groundH + (sample ? RAMP_CLEARANCE : BASE_HOVER)
-    this.groundHeight = groundH
-
+    this.groundHeight = 0
     if (this.grounded) {
-      // Leaving the top of a ramp at speed → launch into the air.
-      const prev = this.lastSample
-      if (!sample && prev && prev.height > 1.2 && this.velocity > 0.3) {
-        const dot = Math.sin(this.angle) * prev.uphillX + Math.cos(this.angle) * prev.uphillZ
-        if (dot > 0.5) {
-          this.grounded = false
-          this.airTime = 0
-          this.verticalVelocity = this.velocity * REFERENCE_FPS * Math.tan(prev.slope) * dot * 0.95
-        }
-      }
-
-      if (this.grounded) {
-        if (sample) {
-          // Stick to the deck (never sink below it, even while climbing fast).
-          this.position.y = Math.max(damp(this.position.y, targetY, 25, dt), groundH + MIN_CLEARANCE)
-        } else {
-          this.position.y = damp(this.position.y, targetY, 6, dt)
-        }
-      }
-    } else {
-      this.verticalVelocity -= GRAVITY * dt
-      this.position.y += this.verticalVelocity * dt
-      this.airTime += dt
-
-      if (this.position.y <= targetY && this.verticalVelocity <= 0) {
-        const impactSpeed = -this.verticalVelocity
-        this.position.y = targetY
-        this.verticalVelocity = 0
-        this.grounded = true
-        this.impact = clamp(impactSpeed * 0.012, 0, 0.6)
-        if (this.airTime >= MIN_JUMP_AIRTIME) this.onJump?.(this.airTime)
-        this.onLand?.(impactSpeed)
-        this.airTime = 0
-      }
+      this.position.y = damp(this.position.y, BASE_HOVER, 6, dt)
+      return
     }
-
-    this.lastSample = sample
+    this.verticalVelocity -= GRAVITY * dt
+    this.position.y += this.verticalVelocity * dt
+    this.airTime += dt
+    if (this.position.y <= BASE_HOVER && this.verticalVelocity <= 0) {
+      const impactSpeed = -this.verticalVelocity
+      this.position.y = BASE_HOVER
+      this.verticalVelocity = 0
+      this.grounded = true
+      this.impact = clamp(impactSpeed * 0.012, 0, 0.6)
+      if (this.airTime >= MIN_JUMP_AIRTIME) this.onJump?.(this.airTime)
+      this.onLand?.(impactSpeed)
+      this.airTime = 0
+    }
   }
 
   // ───────────────────────────────────────────────────────────
@@ -998,22 +945,18 @@ export class FuturisticHoverCar {
 
     this.group.rotation.y = this.angle
 
-    // Ramp pitch: nose up going up, nose down going down; follows the arc in the air.
-    let targetRampPitch = 0
+    // Air pitch follows the jump arc: nose up rising, nose down falling.
+    let targetAirPitch = 0
     if (!this.grounded) {
       const fwd = Math.max(Math.abs(this.velocity) * REFERENCE_FPS, 8)
-      targetRampPitch = clamp(-Math.atan2(this.verticalVelocity, fwd) * 0.7, -0.5, 0.5)
-    } else if (this.lastSample) {
-      const s = this.lastSample
-      const dot = Math.sin(this.angle) * s.uphillX + Math.cos(this.angle) * s.uphillZ
-      targetRampPitch = -s.slope * dot
+      targetAirPitch = clamp(-Math.atan2(this.verticalVelocity, fwd) * 0.7, -0.5, 0.5)
     }
-    this.rampTilt = damp(this.rampTilt, targetRampPitch, 8, dt)
+    this.airPitch = damp(this.airPitch, targetAirPitch, 8, dt)
 
     const steer = this.smoothedSteering
     const speedFactor = Math.min(this.speedRatio, 1)
     const motionScale = this.reducedMotion ? 0.35 : 1
-    const targetPitch = (-this.speedRatio * 0.08 + this.rampTilt) * motionScale
+    const targetPitch = (-this.speedRatio * 0.08 + this.airPitch) * motionScale
     const targetRoll = (-steer * (0.06 + this.driftFactor * 0.09) * speedFactor * (this.velocity < 0 ? -1 : 1)) * motionScale
 
     this.pitch = damp(this.pitch, targetPitch, 8, dt)
@@ -1090,7 +1033,7 @@ export class FuturisticHoverCar {
     ;(this.headGlow.material as THREE.SpriteMaterial).opacity =
       clamp(0.35 + this.speedRatio * 0.12, 0, 1) * this.lightingScale
 
-    // Shadow stays on the ground (also on ramps) and fades with height.
+    // Shadow stays on the ground plane and fades with height.
     const height = this.position.y - this.groundHeight
     this.shadow.position.y = -height + 0.03
     const fade = clamp(1.4 - height * 0.35, 0.12, 1)
